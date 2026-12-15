@@ -29,19 +29,27 @@ export default function Hero3D({ scrollProgress }: { scrollProgress: MotionValue
   const pointer = useRef({ x: 0, y: 0 });
 
   const [hovered, setHovered] = useState<number | null>(null);
-  const [ready, setReady] = useState(false); // mounted + WebGL check done
-  const [webgl, setWebgl] = useState(true);
+  // null until the browser is idle and we've checked WebGL support.
+  const [device, setDevice] = useState<{ webgl: boolean; lowPower: boolean } | null>(null);
   const [active, setActive] = useState(true); // hero on screen
-  const [lowPower, setLowPower] = useState(false);
 
   useEffect(() => {
-    setWebgl(hasWebGL());
-    const cores = navigator.hardwareConcurrency ?? 8;
-    setLowPower(window.innerWidth < 640 || cores <= 4);
     // Wait for the browser to be idle so the 3D never blocks the first paint.
-    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
-    if (w.requestIdleCallback) w.requestIdleCallback(() => setReady(true));
-    else setTimeout(() => setReady(true), 200);
+    const check = () =>
+      setDevice({
+        webgl: hasWebGL(),
+        lowPower: window.innerWidth < 640 || (navigator.hardwareConcurrency ?? 8) <= 4,
+      });
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(check);
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(check, 200);
+    return () => window.clearTimeout(id);
   }, []);
 
   // Pause the render loop when the hero scrolls away.
@@ -68,7 +76,7 @@ export default function Hero3D({ scrollProgress }: { scrollProgress: MotionValue
   return (
     <div className="relative h-full w-full">
       <div ref={wrapRef} className="absolute inset-0">
-        {ready && webgl ? (
+        {device?.webgl ? (
           <StackScene
             theme={theme}
             hovered={hovered}
@@ -77,7 +85,7 @@ export default function Hero3D({ scrollProgress }: { scrollProgress: MotionValue
             pointer={pointer}
             reducedMotion={reducedMotion}
             active={active}
-            lowPower={lowPower}
+            lowPower={device.lowPower}
           />
         ) : (
           <StackFallback hovered={hovered} />
