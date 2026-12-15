@@ -34,7 +34,7 @@ export default function Contact() {
   return (
     <section
       id="contact"
-      className="border-t border-dashed border-neutral-300 bg-background px-4 py-16 dark:border-neutral-700 sm:px-8 lg:py-24"
+      className="border-t border-dashed border-neutral-300 px-4 py-16 dark:border-neutral-700 sm:px-8 lg:py-24"
     >
       <div className="mx-auto max-w-6xl">
         <Reveal className="max-w-lg">
@@ -51,7 +51,7 @@ export default function Contact() {
               value={form.name}
               onChange={handleChange}
               required
-              className="rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white dark:placeholder-neutral-500 dark:focus:ring-white"
+              className="rounded-xl border border-neutral-300 bg-card px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-black dark:border-neutral-700 dark:text-white dark:placeholder-neutral-500 dark:focus:ring-white"
             />
             <input
               type="email"
@@ -60,7 +60,7 @@ export default function Contact() {
               value={form.email}
               onChange={handleChange}
               required
-              className="rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white dark:placeholder-neutral-500 dark:focus:ring-white"
+              className="rounded-xl border border-neutral-300 bg-card px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-black dark:border-neutral-700 dark:text-white dark:placeholder-neutral-500 dark:focus:ring-white"
             />
             <textarea
               name="message"
@@ -69,7 +69,7 @@ export default function Contact() {
               value={form.message}
               onChange={handleChange}
               required
-              className="resize-none rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white dark:placeholder-neutral-500 dark:focus:ring-white"
+              className="resize-none rounded-xl border border-neutral-300 bg-card px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-black dark:border-neutral-700 dark:text-white dark:placeholder-neutral-500 dark:focus:ring-white"
             />
 
             <button

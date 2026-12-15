@@ -28,7 +28,7 @@ export default function Experience() {
   return (
     <section
       id="experience"
-      className="border-t border-dashed border-neutral-300 bg-background px-4 py-16 dark:border-neutral-700 sm:px-8 lg:py-24"
+      className="border-t border-dashed border-neutral-300 px-4 py-16 dark:border-neutral-700 sm:px-8 lg:py-24"
     >
       <div className="mx-auto max-w-6xl">
         <Reveal>
@@ -40,7 +40,7 @@ export default function Experience() {
             <Reveal
               key={job.role}
               delay={i * 0.08}
-              className="rounded-2xl border border-neutral-200 bg-white px-6 py-6 transition-shadow hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.15)] dark:border-neutral-700 dark:bg-neutral-800"
+              className="rounded-2xl border border-neutral-200 bg-card px-6 py-6 transition-shadow hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.15)] dark:border-neutral-700"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-lg font-bold">{job.role}</h3>

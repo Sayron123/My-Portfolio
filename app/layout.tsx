@@ -47,7 +47,8 @@ export default function RootLayout({
       className={`${excalifont.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">
+      {/* The font class goes straight on body, so the page never depends on a theme token to get it. */}
+      <body className={`${excalifont.className} min-h-full flex flex-col`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}
         </ThemeProvider>
