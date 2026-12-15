@@ -2,29 +2,49 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Paper and ink: a sketchbook feel that matches Excalifont and the chibi. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbfaf6;
+  --foreground: #1b1b1a;
+  --accent: #2f6bff;
+  --ink-soft: #6b6a66;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-excalifont), ui-rounded, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
 .dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --background: #121212;
+  --foreground: #ededea;
+  --accent: #6f9bff;
+  --ink-soft: #a3a29d;
 }
 
 * {
   transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  letter-spacing: 0.01em;
+}
+
+/* Excalifont has a single weight, so don't let the browser fake bold. */
+h1, h2, h3, h4, b, strong, .font-semibold, .font-bold, .font-medium {
+  font-synthesis: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }

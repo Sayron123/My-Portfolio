@@ -1,4 +1,5 @@
 "use client";
+import SectionTitle from "./motion/SectionTitle";
 import { useState } from "react";
 import Reveal from "./motion/Reveal";
 
@@ -33,11 +34,11 @@ export default function Contact() {
   return (
     <section
       id="contact"
-      className="border-t border-neutral-200 bg-neutral-50 px-4 py-16 dark:border-neutral-800 dark:bg-neutral-900 sm:px-8 lg:py-24"
+      className="border-t border-dashed border-neutral-300 bg-background px-4 py-16 dark:border-neutral-700 sm:px-8 lg:py-24"
     >
       <div className="mx-auto max-w-6xl">
         <Reveal className="max-w-lg">
-          <h2 className="text-2xl font-bold sm:text-3xl">Contact</h2>
+          <SectionTitle>Contact</SectionTitle>
           <p className="mt-3 text-lg leading-relaxed text-neutral-700 dark:text-neutral-300">
             Have a project in mind or just want to say hi? Send a message.
           </p>

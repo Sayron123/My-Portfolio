@@ -1,3 +1,4 @@
+import SectionTitle from "./motion/SectionTitle";
 import Reveal from "./motion/Reveal";
 
 const experience = [
@@ -27,11 +28,11 @@ export default function Experience() {
   return (
     <section
       id="experience"
-      className="border-t border-neutral-200 bg-neutral-50 px-4 py-16 dark:border-neutral-800 dark:bg-neutral-900 sm:px-8 lg:py-24"
+      className="border-t border-dashed border-neutral-300 bg-background px-4 py-16 dark:border-neutral-700 sm:px-8 lg:py-24"
     >
       <div className="mx-auto max-w-6xl">
         <Reveal>
-          <h2 className="text-2xl font-bold sm:text-3xl">Experience</h2>
+          <SectionTitle>Experience</SectionTitle>
         </Reveal>
 
         <div className="mt-8 flex flex-col gap-8">

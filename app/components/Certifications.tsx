@@ -1,3 +1,4 @@
+import SectionTitle from "./motion/SectionTitle";
 import Reveal from "./motion/Reveal";
 import { hackathons } from "../data/hackathon";
 import { certifications } from "../data/certification";
@@ -7,7 +8,7 @@ export default function Certifications() {
     <section id="certifications" className="px-6 py-16">
       <div className="mx-auto max-w-6xl">
         <Reveal>
-          <h2 className="text-2xl font-bold mb-8">Hackathons & Certifications</h2>
+          <SectionTitle className="mb-8">Hackathons & Certifications</SectionTitle>
         </Reveal>
 
         <h3 className="text-lg font-semibold mb-4">Hackathons</h3>

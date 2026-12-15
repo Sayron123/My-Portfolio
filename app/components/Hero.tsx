@@ -4,9 +4,8 @@ import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, Mail } from "lucide-react";
 import { SiGithub } from "@icons-pack/react-simple-icons";
-import ProfileVideo from "./Projects/ProfileVideo";
 import { LinkedInIcon } from "./LinkedIn/LinkedInIcon";
-import Hero3D from "./hero3d/Hero3D";
+import Chibi from "./chibi/Chibi";
 
 const EMAIL = "sayrondpabilando@gmail.com";
 
@@ -30,16 +29,12 @@ export default function Hero() {
     <section
       id="hero"
       ref={ref}
-      className="relative overflow-hidden bg-neutral-50 px-4 pb-24 pt-10 dark:bg-neutral-900 sm:px-8 lg:flex lg:min-h-[92vh] lg:items-center lg:pb-16"
+      className="relative overflow-hidden bg-background px-4 pb-16 pt-8 sm:px-8 lg:flex lg:min-h-screen lg:items-center lg:pb-16"
     >
-      {/* Soft dot grid + accent glow behind the 3D stack */}
+      {/* Dotted sketchbook paper */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(rgba(0,0,0,0.07)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_70%_45%,black,transparent_70%)] dark:[background-image:radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute right-[-10%] top-[10%] h-[520px] w-[520px] rounded-full bg-[#2F6BFF]/10 blur-3xl dark:bg-[#2F6BFF]/15"
       />
 
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-6 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
@@ -51,9 +46,8 @@ export default function Hero() {
             variants={fadeUp}
             className="flex items-center gap-4"
           >
-            <ProfileVideo className="h-16 w-16 rounded-2xl object-cover ring-1 ring-black/5 sm:h-20 sm:w-20 dark:ring-white/10" />
-            <div className="text-sm leading-tight">
-              <p className="font-medium text-neutral-900 dark:text-white">Full-Stack Developer</p>
+            <div className="text-base leading-tight">
+              <p className="text-lg text-neutral-900 dark:text-white">Full-Stack Developer</p>
               <p className="mt-1 flex items-center gap-2 text-neutral-500 dark:text-neutral-400">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
@@ -69,9 +63,30 @@ export default function Hero() {
             animate="show"
             custom={1}
             variants={fadeUp}
-            className="mt-8 text-4xl font-semibold tracking-tight text-neutral-950 sm:text-5xl lg:text-6xl dark:text-white"
+            className="mt-6 text-5xl tracking-tight text-neutral-950 sm:text-6xl lg:text-7xl dark:text-white"
           >
-            Sayron D. Pabilando
+            Sayron D.{" "}
+            <span className="relative inline-block">
+              Pabilando
+              <motion.svg
+                aria-hidden
+                viewBox="0 0 300 20"
+                preserveAspectRatio="none"
+                className="absolute -bottom-2 left-0 h-4 w-full overflow-visible"
+              >
+                <motion.path
+                  d="M4 12 C 60 4, 120 16, 180 9 S 270 6, 296 11"
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.9, delay: 0.6, ease: [0.65, 0, 0.35, 1] }}
+                />
+              </motion.svg>
+            </span>
           </motion.h1>
 
           <motion.p
@@ -95,7 +110,7 @@ export default function Hero() {
           >
             <a
               href="#projects"
-              className="group inline-flex items-center gap-2 rounded-xl bg-black px-5 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 dark:bg-white dark:text-black"
+              className="group inline-flex items-center gap-2 rounded-xl border-2 border-foreground bg-foreground px-5 py-2.5 text-lg text-background shadow-[3px_3px_0_0_var(--accent)] transition-transform hover:-translate-y-0.5 hover:-rotate-1"
             >
               View projects
               <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
@@ -104,7 +119,7 @@ export default function Hero() {
               href="/resume/Pabilando_Resume.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl border border-neutral-200 bg-white px-5 py-3 text-sm font-medium text-black transition-colors hover:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:border-neutral-500"
+              className="rounded-xl border-2 border-dashed border-neutral-400 px-5 py-2.5 text-lg text-foreground transition-transform hover:-translate-y-0.5 hover:rotate-1 dark:border-neutral-500"
             >
               View resume
             </a>
@@ -143,9 +158,9 @@ export default function Hero() {
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-          className="order-1 h-[300px] sm:h-[400px] lg:order-2 lg:h-[560px]"
+          className="order-1 h-[360px] sm:h-[440px] lg:order-2 lg:h-[600px]"
         >
-          <Hero3D scrollProgress={scrollYProgress} />
+          <Chibi />
         </motion.div>
       </div>
     </section>

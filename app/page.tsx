@@ -1,6 +1,6 @@
 "use client"
 
-import Nav from "./components/bars/Nav";
+import ScribbleSidebar from "./components/bars/ScribbleSidebar";
 import Hero from "./components/Hero"; 
 import About from "./components/About";
 import Projects from "./components/Projects";
@@ -19,8 +19,8 @@ export default function Home() {
   return (
     <MotionConfig reducedMotion="user">
     <ScrollProgress />
-    <Nav onChatClick={() => setIsChatOpen((v) => !v)} />
-    <main>
+    <ScribbleSidebar onChatClick={() => setIsChatOpen((v) => !v)} />
+    <main className="pb-20 md:pb-0 md:pl-20">
         <Hero />
         <About />
         <Experience />
