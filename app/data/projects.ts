@@ -11,6 +11,7 @@ export interface Project {
     featured?: boolean;
     video?: string;
     poster?: string;
+    status?: string;
 }
 
 export const projects: Project[] = [
@@ -18,26 +19,26 @@ export const projects: Project[] = [
     slug: "ryuwanshoy",
     title: "Ryuwanshoy",
     description: "A comic-reading platform with series management, chapter uploads, and an admin dashboard. Currently on hold pre-launch.",
-    image: "/images/placeholder.webp",
+    image: "/images/ryuwanshoy.webp",
     techstack: ["Next.js", "Supabase", "Cloudflare", "Tailwind CSS"],
     repoUrl: "https://github.com/websitecrl/ryuwanshoy",
     video: "/videos/ryuwanshoy-promo-v2.mp4",
-    poster: "/images/placeholder.webp"
+    poster: "/images/ryuwanshoy.webp"
   },
   {
     slug: "stub",
     title: "StuB(Study-Buddy)",
     description: "An AI-powered study companion for Filipino students — generates flashcards, quizzes, and answers questions straight from your own uploaded notes.",
-    image: "/images/placeholder_two.webp",
+    image: "/images/stub.webp",
     techstack: ["FastAPI", "Vue.js", "MongoDB", "JWT"],
     repoUrl: "https://github.com/Sayron123/study-buddy",
   },
   {
     slug: "guardner",
     title: "GUARDNER",
-    description: "An automated smart garden system that handles watering, fertilizing, and pH monitoring, with a mobile app for real-time remote control.",
-    image: "/images/placeholder_three.webp",
-    techstack: ["C++"],
+    description: "Our Computer Engineering thesis: an automated smart garden that handles watering, fertilizing, insecticide, and pH monitoring, with a mobile app for real-time remote control.",
+    image: "/images/guardner.webp",
+    techstack: ["C++", "Arduino", "Flutter"],
     repoUrl: "https://github.com/Sayron123/guardner",
   },
   {
@@ -50,6 +51,21 @@ export const projects: Project[] = [
     video: "/videos/ticketlens.mp4",
     poster: "/images/ticketlens.webp"
   },
-
-
+  {
+    slug: "sukat",
+    title: "Sukat",
+    description: "A phone-first app for Philippine hardware and construction supply stores. Staff take a photo of a handwritten stock list or receipt, AI reads it into products and stock, and an AI chat answers sales questions.",
+    image: "/images/sukat.svg",
+    techstack: ["FastAPI", "Python", "Gemini"],
+    repoUrl: "https://github.com/Sayron123/sukat",
+    status: "In progress",
+  },
+  {
+    slug: "inbound-triage",
+    title: "inbound-triage",
+    description: "An AI automation that sorts incoming messages by type and urgency, saves them to Supabase, shows them on a Next.js dashboard, and sends alerts for the urgent ones.",
+    image: "/images/inbound-triage.svg",
+    techstack: ["FastAPI", "Next.js", "Supabase", "Docker"],
+    repoUrl: "https://github.com/Sayron123/inbound-triage",
+  },
 ];

@@ -1,3 +1,4 @@
+import Reveal from "./motion/Reveal";
 import { hackathons } from "../data/hackathon";
 import { certifications } from "../data/certification";
 
@@ -5,10 +6,12 @@ export default function Certifications() {
   return (
     <section id="certifications" className="px-6 py-16">
       <div className="mx-auto max-w-6xl">
-        <h2 className="text-2xl font-bold mb-8">Hackathons & Certifications</h2>
+        <Reveal>
+          <h2 className="text-2xl font-bold mb-8">Hackathons & Certifications</h2>
+        </Reveal>
 
         <h3 className="text-lg font-semibold mb-4">Hackathons</h3>
-        <div className="grid gap-4 sm:grid-cols-2 mb-10">
+        <Reveal className="grid gap-4 sm:grid-cols-2 mb-10">
           {hackathons.map((h) => (
             <div
               key={h.name}
@@ -36,9 +39,10 @@ export default function Certifications() {
               )}
             </div>
           ))}
-        </div>
+        </Reveal>
 
         <h3 className="text-lg font-semibold mb-4">Certifications</h3>
+        <Reveal>
         <ul className="flex flex-col gap-3">
           {certifications.map((c) => (
             <li
@@ -55,6 +59,7 @@ export default function Certifications() {
             </li>
           ))}
         </ul>
+        </Reveal>
       </div>
     </section>
   );

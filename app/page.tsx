@@ -9,13 +9,16 @@ import Contact from "./components/Contact";
 import BackToTop from "./components/buttons/BackToTop";
 import Chat from "./components/Chat";
 import { useState } from "react";
+import { MotionConfig } from "framer-motion";
+import ScrollProgress from "./components/motion/ScrollProgress";
 import Experience from "./components/Experience";
 
 export default function Home() {
   const [isChatOpen, setIsChatOpen] = useState(false);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+    <ScrollProgress />
     <Nav onChatClick={() => setIsChatOpen((v) => !v)} />
     <main>
         <Hero />
@@ -27,6 +30,6 @@ export default function Home() {
         <Contact />
       </main>
       <BackToTop />
-    </>
+    </MotionConfig>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { projects } from "../../data/projects";
 import { techIcons } from "../../data/techIcons";
 import CoverflowCarousel from "./CoverflowCarousel";
@@ -61,8 +62,19 @@ export default function ProjectsShowcase() {
       </div>
 
       {/* Caption for whichever project is currently centered */}
-      <div className="mt-8 max-w-lg mx-auto text-center">
+      <motion.div
+        key={active.slug}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="mt-8 max-w-lg mx-auto text-center"
+      >
         <h3 className="text-2xl font-bold">{active.title}</h3>
+        {active.status && (
+          <span className="mt-2 inline-block rounded-full border border-[#2F6BFF]/40 px-2.5 py-0.5 text-xs font-medium text-[#2F6BFF] dark:text-[#6B95FF]">
+            {active.status}
+          </span>
+        )}
         <p className="mt-3 text-lg leading-relaxed text-neutral-700 dark:text-neutral-300">
           {active.description}
         </p>
@@ -104,7 +116,7 @@ export default function ProjectsShowcase() {
             )}
         </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

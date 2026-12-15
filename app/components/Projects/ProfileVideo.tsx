@@ -2,8 +2,12 @@
 import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
 
-export default function ProfileVideo() {
-  const { theme } = useTheme();
+export default function ProfileVideo({
+  className = "h-40 w-40 rounded-xl object-cover sm:h-48 sm:w-48 md:h-64 md:w-64",
+}: {
+  className?: string;
+}) {
+  const { resolvedTheme: theme } = useTheme();
   const videoRef = useRef<HTMLVideoElement>(null);
   const reversingRef = useRef(false);
 
@@ -55,7 +59,7 @@ export default function ProfileVideo() {
       muted
       playsInline
       preload="auto"
-      className="h-40 w-40 rounded-xl object-cover sm:h-48 sm:w-48 md:h-64 md:w-64"
+      className={className}
     >
       <source src="/videos/profile-transition.mp4" type="video/mp4" />
     </video>

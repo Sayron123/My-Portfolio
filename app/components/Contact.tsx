@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Reveal from "./motion/Reveal";
 
 export default function Contact() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -35,7 +36,7 @@ export default function Contact() {
       className="border-t border-neutral-200 bg-neutral-50 px-4 py-16 dark:border-neutral-800 dark:bg-neutral-900 sm:px-8 lg:py-24"
     >
       <div className="mx-auto max-w-6xl">
-        <div className="max-w-lg">
+        <Reveal className="max-w-lg">
           <h2 className="text-2xl font-bold sm:text-3xl">Contact</h2>
           <p className="mt-3 text-lg leading-relaxed text-neutral-700 dark:text-neutral-300">
             Have a project in mind or just want to say hi? Send a message.
@@ -89,7 +90,13 @@ export default function Contact() {
               </p>
             )}
           </form>
-        </div>
+          <p className="mt-6 text-sm text-neutral-600 dark:text-neutral-400">
+            Or email me at{" "}
+            <a href="mailto:sayrondpabilando@gmail.com" className="font-medium underline underline-offset-4 hover:text-black dark:hover:text-white">
+              sayrondpabilando@gmail.com
+            </a>
+          </p>
+        </Reveal>
       </div>
     </section>
   );

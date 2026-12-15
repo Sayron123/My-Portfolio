@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="2" fill="#1F2430"/>
+    </pattern>
+    <linearGradient id="flow" x1="0" x2="1">
+      <stop offset="0" stop-color="#3B82F6" stop-opacity="0"/>
+      <stop offset="1" stop-color="#3B82F6" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="#0E1117"/>
+  <rect width="1600" height="900" fill="url(#dots)"/>
+
+  <g font-family="Geist, Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="120" y="160" font-size="26" font-weight="600" fill="#60A5FA" letter-spacing="3">AI AUTOMATION</text>
+    <text x="114" y="250" font-size="92" font-weight="800" fill="#F3F4F6" letter-spacing="-3">inbound-triage</text>
+    <text x="120" y="310" font-size="32" fill="#9CA3AF">Incoming messages, sorted and routed by AI.</text>
+
+    <!-- inbox column -->
+    <g transform="translate(120 400)">
+      <rect width="380" height="84" rx="16" fill="#161B24" stroke="#2A3140" stroke-width="2"/>
+      <circle cx="44" cy="42" r="18" fill="#2A3140"/>
+      <rect x="78" y="26" width="220" height="12" rx="6" fill="#4B5563"/>
+      <rect x="78" y="48" width="150" height="10" rx="5" fill="#374151"/>
+      <rect y="108" width="380" height="84" rx="16" fill="#161B24" stroke="#2A3140" stroke-width="2"/>
+      <circle cx="44" cy="150" r="18" fill="#2A3140"/>
+      <rect x="78" y="134" width="190" height="12" rx="6" fill="#4B5563"/>
+      <rect x="78" y="156" width="240" height="10" rx="5" fill="#374151"/>
+      <rect y="216" width="380" height="84" rx="16" fill="#161B24" stroke="#2A3140" stroke-width="2"/>
+      <circle cx="44" cy="258" r="18" fill="#2A3140"/>
+      <rect x="78" y="242" width="250" height="12" rx="6" fill="#4B5563"/>
+      <rect x="78" y="264" width="120" height="10" rx="5" fill="#374151"/>
+    </g>
+
+    <!-- flow lines -->
+    <g stroke="url(#flow)" stroke-width="4" fill="none">
+      <path d="M520 442C640 442 640 550 740 550"/>
+      <path d="M520 550H740"/>
+      <path d="M520 658C640 658 640 550 740 550"/>
+    </g>
+
+    <!-- AI node -->
+    <g transform="translate(740 470)">
+      <rect width="160" height="160" rx="40" fill="#1D4ED8"/>
+      <path d="M80 38l10 30 30 10-30 10-10 30-10-30-30-10 30-10z" fill="#EFF6FF"/>
+      <text x="80" y="200" text-anchor="middle" font-size="22" fill="#9CA3AF">classify</text>
+    </g>
+
+    <g stroke="#3B82F6" stroke-width="4" fill="none" opacity="0.9">
+      <path d="M920 550C1010 550 1010 430 1100 430"/>
+      <path d="M920 550H1100"/>
+      <path d="M920 550C1010 550 1010 670 1100 670"/>
+    </g>
+
+    <!-- buckets -->
+    <g transform="translate(1100 390)" font-size="28" font-weight="600">
+      <rect width="380" height="80" rx="16" fill="#161B24" stroke="#EF4444" stroke-width="2"/>
+      <circle cx="40" cy="40" r="10" fill="#EF4444"/>
+      <text x="70" y="50" fill="#F3F4F6">Urgent</text>
+      <text x="350" y="50" text-anchor="end" fill="#6B7280" font-weight="400" font-size="22">alert sent</text>
+      <rect y="120" width="380" height="80" rx="16" fill="#161B24" stroke="#22C55E" stroke-width="2"/>
+      <circle cx="40" cy="160" r="10" fill="#22C55E"/>
+      <text x="70" y="170" fill="#F3F4F6">Sales lead</text>
+      <rect y="240" width="380" height="80" rx="16" fill="#161B24" stroke="#60A5FA" stroke-width="2"/>
+      <circle cx="40" cy="280" r="10" fill="#60A5FA"/>
+      <text x="70" y="290" fill="#F3F4F6">Support</text>
+    </g>
+  </g>
+</svg>
