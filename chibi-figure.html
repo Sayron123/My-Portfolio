@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chibi vinyl figure</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e9e9; }
+  body { font: 500 14px/1 system-ui, "Segoe UI", sans-serif; color: #2b2b2b; }
+  canvas { display: block; touch-action: none; }
+  #views {
+    position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #fff; box-shadow: 0 2px 14px rgb(0 0 0 / .1);
+  }
+  #views button {
+    font: inherit; color: inherit; border: 0; background: none; cursor: pointer;
+    min-width: 72px; min-height: 40px; padding: 0 16px; border-radius: 9px;
+  }
+  #views button:hover { background: #f0f0f0; }
+  #views button[aria-pressed="true"] { background: #233a6e; color: #fff; }
+  #views button:focus-visible { outline: 2px solid #233a6e; outline-offset: 2px; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; pointer-events: none; }
+  #status[hidden] { display: none; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+    "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+    "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.37.8/build/index.js",
+    "n8ao": "https://cdn.jsdelivr.net/npm/n8ao@1.10.1/dist/N8AO.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="status" role="status">Sculpting the figure…</div>
+<div id="views" role="group" aria-label="Camera view">
+  <button type="button" data-view="front" aria-pressed="true">Front</button>
+  <button type="button" data-view="threeQuarter" aria-pressed="false">3/4</button>
+  <button type="button" data-view="back" aria-pressed="false">Back</button>
+</div>
+
+<script type="module">
+// three is pinned to 0.180: PCFSoftShadowMap was removed from later releases.
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
+import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import { HorizontalBlurShader } from "three/addons/shaders/HorizontalBlurShader.js";
+import { VerticalBlurShader } from "three/addons/shaders/VerticalBlurShader.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { N8AOPass } from "n8ao";
+
+/* ════════════════════════════════════════════════════════════════════════
+   CONFIG: every colour and size. 1 unit is about the radius of the skull.
+   "Left" and +x are the character's left, which is the viewer's right.
+   ════════════════════════════════════════════════════════════════════════ */
+const CONFIG = {
+  colors: {
+    skin: "#F2C9A5", skinShadow: "#7A2E16", skinSheen: "#FFD9C0",
+    hair: "#1A1A1A",
+    eye: "#262626", eyeLow: "#4A4A4A", lash: "#141213", brow: "#2A2A2A", mouth: "#54302A", mole: "#4A2C22",
+    jacket: "#233A6E", jacketTrim: "#1E325F", zipper: "#55585E", zipperTape: "#141C38",
+    pants: "#1C1C1C", shoe: "#3A2E28", sole: "#2A211D",
+    background: "#E9E9E9", grid: "#D3D3D3",
+  },
+
+  materials: {
+    skin:   { roughness: 0.6,  sheen: 0.2, sheenRoughness: 0.6, specularIntensity: 0.3, shadowWarmth: 0.02 },
+    hair:   { roughness: 0.7, clearcoat: 0, specularIntensity: 0.6, envMapIntensity: 0.3 },
+    jacket: { roughness: 0.9, specularIntensity: 0.25 },
+    pants:  { roughness: 0.9, specularIntensity: 0.2 },
+    shoe:   { roughness: 0.6, specularIntensity: 0.3 },
+    zipper: { roughness: 0.38, metalness: 0.75 },
+    noise:  { strength: 0.16, scale: 1.6 },      // surface grain: depth, and repeats per unit
+  },
+
+  head: {
+    y: 2.92,                                     // centre of the skull above the floor
+    skull:  { at: [0, 0.06, -0.02], r: [1.07, 0.93, 0.99] },
+    cheeks: { at: [0, -0.38, 0.12], r: [1.0, 0.6, 0.86] },
+    chin:   { at: [0, -0.86, 0.2], r: [0.2, 0.12, 0.2] },
+    nose:   { at: [0, -0.37, 0.95], r: [0.034, 0.026, 0.034] },
+    ear:    { at: [1.1, -0.2, -0.04], r: [0.15, 0.27, 0.19] },
+  },
+
+  hair: {
+    volume: 1.0,                                 // scales how far the clumps stand off the skull
+    cap: [0.09, 0.21],                           // how thick the solid mass under the clumps is: at the edges, on top
+    crown: [180, 80],                            // the whorl: [around, up] in degrees
+    thickness: 0.5,                              // clump depth compared with its width
+    extra: { crown: 0.07, back: 0.1 },           // more volume on top and behind
+    groove: 0.045,                               // sculpted strand lines on each clump
+    tip: 0.5,                                    // 0.5 ends a clump in a round tip, 1 in a sharp one
+    ahoge: 0.2,                                  // height of the two loose strands, about 8% of the head
+  },
+
+  // Drawn in head units: x from the nose outwards, y up.
+  face: {
+    eye: { x: 0.42, y: -0.2, w: 0.195, h: 0.244, lid: 0.15, highlight: 0.5 },   // lid: how much of the eye the lash line covers
+    brow: { x: 0.43, y: 0.19, length: 0.27, thickness: 0.06, angle: 6 },        // a positive angle drops the inner end
+    mouth: { y: -0.56, w: 0.115, drop: 0.05, line: 0.02 },
+    mole: { x: -0.56, y: -0.5, r: 0.017 },
+    blush: 0.1,
+  },
+
+  jacket: {
+    hem: 0.8, shoulder: 1.95,
+    depth: 0.8,                                  // front-to-back compared with side-to-side
+    // [height, half width]
+    profile: [[0.78, 0.56], [0.95, 0.65], [1.2, 0.665], [1.45, 0.62], [1.7, 0.54], [1.95, 0.4]],
+    puff: { at: 1.42, height: 0.42, depth: 0.075 },  // one soft swell on the chest and one on the back
+    sleeve: { shoulder: [0.46, 1.67, 0], elbow: [0.765, 1.228, -0.015], wrist: [1.066, 0.782, 0.05], r: [0.25, 0.212] },
+    collar: { bottom: 1.78, top: 2.1, r: 0.49, wall: 0.055, shade: 0.75 },   // shade: darkness under the chin
+    pocket: { top: [0.31, 1.3], bottom: [0.46, 1.02] },
+  },
+
+  hand: { scale: 1.18, turn: 28 },               // turn: degrees the thumb comes round to the front of the thigh
+
+  legs: {
+    rise: 0.2,                                   // extra leg length; lifts everything above the hips
+    hip: [0.25, 1.12, 0], ankle: [0.29, 0.16, 0], r: [0.275, 0.262],
+    shoeScale: 1.04, turnOut: 0.2,
+  },
+
+  light: {
+    exposure: 0.85, environment: 1.1,         // paints are mixed for an exposure of 1, so less than that darkens the figure
+    glare: 0.016,                                // light that bounces off the surface whatever its colour
+    white: 2.9,                                  // how bright a white surface facing the key gets; colours are balanced against it
+    key:  { color: "#FFF6EC", intensity: 3.9, at: [-4, 9, 7.5], size: 1.5, samples: 5 },  // a large soft box, made of several lamps
+    fill: { color: "#E6EEFF", intensity: 1.2, at: [6, 2.5, 6] },
+    bounce: { color: "#F6F7FF", intensity: 1.5 },  // light coming back up off the pale floor
+    rim:  { color: "#FFFFFF", intensity: 1.45, at: [3.2, 6.5, -7] },
+    contact: { opacity: 0.35, blur: 5, height: 0.8, size: 5 },
+    ao: { radius: 0.42, intensity: 2.6, falloff: 1 },
+  },
+
+  camera: {
+    fov: 26, target: [0, 2.1, 0], fitHeight: 5.75, fitWidth: 3.5,
+    views: { front: { around: 0, up: 5 }, threeQuarter: { around: 38, up: 8 }, back: { around: 180, up: 6 }, side: { around: 88, up: 4 } },
+    seconds: 1.3,
+  },
+
+  studio: { cell: 0.6, line: 0.022, wall: 6, curve: 4.5 },   // grid squares; how far back the wall starts to curve up
+
+  idle: { breath: 0.011, breathSeconds: 4.2, tilt: 0.026, tiltSeconds: 7.5 },
+  supersample: 1.5,                              // draws larger, then shrinks, for clean edges; 1 is fastest
+  detail: 1,                                     // mesh density; 0.7 loads faster, 1.3 is smoother
+};
+
+/* ════════════════════════════════════════════════════════════════════════
+   SCULPTING TOOLS
+   Soft shapes are described by a distance function (negative inside), then
+   skinned with a mesh. Blends between parts stay smooth, like moulded vinyl.
+   ════════════════════════════════════════════════════════════════════════ */
+const { clamp, lerp, smoothstep, degToRad } = THREE.MathUtils;
+
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const smax = (a, b, k) => -smin(-a, -b, k);
+
+function ellipsoid(x, y, z, { at, r }) {
+  const a = (x - at[0]) / r[0], b = (y - at[1]) / r[1], c = (z - at[2]) / r[2];
+  const k0 = Math.hypot(a, b, c), k1 = Math.hypot(a / r[0], b / r[1], c / r[2]);
+  return k1 < 1e-6 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1;
+}
+
+/** Distance to a segment, and how far along it (0 to 1) the nearest point is. */
+function segment(x, y, z, a, b) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const px = x - a[0], py = y - a[1], pz = z - a[2];
+  const t = clamp((px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz), 0, 1);
+  return [Math.hypot(px - ux * t, py - uy * t, pz - uz * t), t];
+}
+
+/** Smooth value through [position, value] pairs. */
+function profile(points, y) {
+  if (y <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    if (y > points[i][0]) continue;
+    const p0 = points[Math.max(0, i - 2)], p1 = points[i - 1], p2 = points[i], p3 = points[Math.min(points.length - 1, i + 1)];
+    const t = (y - p1[0]) / (p2[0] - p1[0]);
+    return 0.5 * (2 * p1[1] + (p2[1] - p0[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t * t + (3 * p1[1] - p0[1] - 3 * p2[1] + p3[1]) * t ** 3);
+  }
+  return points[points.length - 1][1];
+}
+
+/** Skins a distance function (surface nets), then snaps each vertex onto the true surface. */
+function sculpt(sdf, min, max, cell) {
+  cell /= CONFIG.detail;
+  const [nx, ny, nz] = [0, 1, 2].map((i) => Math.ceil((max[i] - min[i]) / cell) + 1);
+  const at = (i, j, k) => i + nx * (j + ny * k);
+  const value = new Float32Array(nx * ny * nz);
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
+    value[at(i, j, k)] = sdf(min[0] + i * cell, min[1] + j * cell, min[2] + k * cell);
+
+  const id = new Int32Array(value.length).fill(-1);
+  const position = [], normal = [], index = [];
+  const corner = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => [c & 1, (c >> 1) & 1, c >> 2]);
+  const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const h = cell * 0.5;
+  const v = new Float32Array(8);
+
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let inside = 0;
+    for (let c = 0; c < 8; c++) {
+      v[c] = value[at(i + corner[c][0], j + corner[c][1], k + corner[c][2])];
+      if (v[c] < 0) inside++;
+    }
+    if (inside === 0 || inside === 8) continue;
+    let x = 0, y = 0, z = 0, n = 0;
+    for (const [a, b] of edges) {
+      if (v[a] < 0 === v[b] < 0) continue;
+      const t = v[a] / (v[a] - v[b]);
+      x += lerp(corner[a][0], corner[b][0], t); y += lerp(corner[a][1], corner[b][1], t); z += lerp(corner[a][2], corner[b][2], t);
+      n++;
+    }
+    x = min[0] + (i + x / n) * cell; y = min[1] + (j + y / n) * cell; z = min[2] + (k + z / n) * cell;
+    let gx, gy, gz;
+    for (let step = 0; step < 3; step++) {
+      gx = (sdf(x + h, y, z) - sdf(x - h, y, z)) / (2 * h);
+      gy = (sdf(x, y + h, z) - sdf(x, y - h, z)) / (2 * h);
+      gz = (sdf(x, y, z + h) - sdf(x, y, z - h)) / (2 * h);
+      if (step === 2) break;
+      const g2 = Math.max(gx * gx + gy * gy + gz * gz, 0.2);
+      const d = clamp(sdf(x, y, z) / g2, -cell * 0.5, cell * 0.5);
+      x -= gx * d; y -= gy * d; z -= gz * d;
+    }
+    const len = Math.hypot(gx, gy, gz) || 1;
+    id[at(i, j, k)] = position.length / 3;
+    position.push(x, y, z);
+    normal.push(gx / len, gy / len, gz / len);
+  }
+
+  const quad = (a, b, c, d, flip) => (flip ? index.push(a, c, b, a, d, c) : index.push(a, b, c, a, c, d));
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const s = value[at(i, j, k)] < 0;
+    if (s !== value[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !s);
+    if (s !== value[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], !s);
+    if (s !== value[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], !s);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+  g.setIndex(index);
+  return grain(g);
+}
+
+/** Lays the grain texture on from the side each triangle faces, so it never stretches or shows a seam. */
+function grain(geometry) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry;
+  const p = g.getAttribute("position"), n = g.getAttribute("normal");
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i += 3) {
+    const ax = Math.abs(n.getX(i) + n.getX(i + 1) + n.getX(i + 2));
+    const ay = Math.abs(n.getY(i) + n.getY(i + 1) + n.getY(i + 2));
+    const az = Math.abs(n.getZ(i) + n.getZ(i + 1) + n.getZ(i + 2));
+    for (let v = i; v < i + 3; v++) {
+      const [x, y, z] = [p.getX(v), p.getY(v), p.getZ(v)];
+      const [s, t] = ax > ay && ax > az ? [z, y] : ay > az ? [x, z] : [x, y];
+      uv[v * 2] = s * CONFIG.materials.noise.scale;
+      uv[v * 2 + 1] = t * CONFIG.materials.noise.scale;
+    }
+  }
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
+/**
+ * A tapered, bent solid along a path. `frame(t)` gives its centre and which way is "out";
+ * `width(t)` is the half width, `flat` the depth compared with it. `tipDetail` above 1 packs rings near the end.
+ */
+function bentSolid({ frame, width, flat = 1, groove = 0, segments = 34, radial = 24, tipDetail = 1 }) {
+  const pos = [], index = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), tangent = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i <= segments; i++) {
+    const t = 1 - Math.pow(1 - i / segments, tipDetail), { center, out } = frame(t);
+    a.copy(frame(Math.max(0, t - 0.01)).center); b.copy(frame(Math.min(1, t + 0.01)).center);
+    tangent.subVectors(b, a).normalize();
+    side.crossVectors(tangent, out).normalize();
+    up.crossVectors(side, tangent).normalize();
+    const w = Math.max(width(t), 1e-4);
+    for (let j = 0; j < radial; j++) {
+      const angle = (j / radial) * Math.PI * 2;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      // strand lines only on the outer face
+      const r = 1 - groove * Math.max(0, s) * (0.5 + 0.5 * Math.cos(c * Math.PI * 3.2 + 0.6));
+      v.copy(center).addScaledVector(side, c * w * r).addScaledVector(up, s * w * flat * r);
+      pos.push(v.x, v.y, v.z);
+      if (i < segments) {
+        const j2 = (j + 1) % radial, p = i * radial + j, q = i * radial + j2;
+        index.push(p, p + radial, q, q, p + radial, q + radial);
+      }
+    }
+  }
+  // close both ends
+  for (const [ring, turn] of [[0, 1], [segments, 0]]) {
+    const { center } = frame(ring / segments), middle = pos.length / 3;
+    pos.push(center.x, center.y, center.z);
+    for (let j = 0; j < radial; j++) {
+      const p = ring * radial + j, q = ring * radial + (j + 1) % radial;
+      index.push(middle, turn ? p : q, turn ? q : p);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return grain(g);
+}
+
+/** Even-width cord or strip through a list of points. */
+function cord(points, width, flat = 1, out = null) {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  const outward = new THREE.Vector3(...(out ?? [0, 0, 1]));
+  return bentSolid({
+    frame: (t) => ({ center: curve.getPointAt(t), out: outward }),
+    width: (t) => width * Math.sqrt(clamp(Math.min(t, 1 - t) * 30, 0, 1)),
+    flat, segments: 40, radial: 12,
+  });
+}
+
+/** Turned ring with a fat rounded edge: cuffs and the jacket hem. */
+function band(rOuter, rInner, height, round) {
+  const pts = [];
+  const add = (cx, cy, from) => { for (let i = 0; i <= 6; i++) { const a = from + (i / 6) * (Math.PI / 2); pts.push(new THREE.Vector2(cx + Math.cos(a) * round, cy + Math.sin(a) * round)); } };
+  pts.push(new THREE.Vector2(rInner, 0));
+  add(rOuter - round, round, -Math.PI / 2);
+  add(rOuter - round, height - round, 0);
+  pts.push(new THREE.Vector2(rInner, height));
+  return grain(new THREE.LatheGeometry(pts, 64));
+}
+
+const canvasTexture = (w, h, draw, color = true) => {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (color) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+};
+
+/** Tileable bumpy-clay normal map. */
+function noiseNormalMap(size = 256) {
+  let seed = 7;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const height = new Float32Array(size * size);
+  for (const [cells, amount] of [[16, 0.5], [40, 0.8], [96, 0.7]]) {
+    const lattice = Float32Array.from({ length: cells * cells }, random);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const u = (x / size) * cells, v = (y / size) * cells, i = Math.floor(u), j = Math.floor(v);
+      const s = smoothstep(u - i, 0, 1), t = smoothstep(v - j, 0, 1), L = (a, b) => lattice[(a % cells) + (b % cells) * cells];
+      height[x + y * size] += amount * lerp(lerp(L(i, j), L(i + 1, j), s), lerp(L(i, j + 1), L(i + 1, j + 1), s), t);
+    }
+  }
+  const texture = canvasTexture(size, size, (ctx) => {
+    const img = ctx.createImageData(size, size), H = (x, y) => height[((x + size) % size) + ((y + size) % size) * size];
+    const n = new THREE.Vector3();
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      n.set(H(x - 1, y) - H(x + 1, y), H(x, y + 1) - H(x, y - 1), 0.7).normalize();
+      img.data.set([n.x * 127.5 + 127.5, n.y * 127.5 + 127.5, n.z * 127.5 + 127.5, 255], (x + y * size) * 4);
+    }
+    ctx.putImageData(img, 0, 0);
+  }, false);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  return texture;
+}
+
+/**
+ * ACES tone mapping bleaches and shifts colours. This runs it backwards, so a surface facing the
+ * key light shows the hex from CONFIG on screen. Returns linear light, before exposure.
+ */
+function beforeToneMapping(hex, exposure = CONFIG.light.exposure) {
+  const input = new THREE.Matrix3(0.59719, 0.35458, 0.04823, 0.076, 0.90834, 0.01566, 0.0284, 0.13383, 0.83777);
+  const output = new THREE.Matrix3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
+  const c = new THREE.Color(hex), v = new THREE.Vector3(c.r, c.g, c.b).applyMatrix3(output.invert());
+  const curve = (y) => {
+    const A = y * 0.983729 - 1, B = y * 0.432951 - 0.0245786, C = y * 0.238081 + 0.000090537;
+    return (-B - Math.sqrt(B * B - 4 * A * C)) / (2 * A);
+  };
+  return v.set(curve(v.x), curve(v.y), curve(v.z)).applyMatrix3(input.invert()).multiplyScalar(0.6 / exposure);
+}
+
+/** The paint to put on a surface so that it ends up looking like `hex`. */
+function paint(hex) {
+  const { glare, white } = CONFIG.light;
+  const channel = (v) => clamp((v - glare) / white, 0.002, 0.96);
+  const v = beforeToneMapping(hex, 1);
+  return new THREE.Color().setRGB(channel(v.x), channel(v.y), channel(v.z));
+}
+
+/* ── materials ─────────────────────────────────────────────────────────── */
+
+let materials;
+
+function createMaterials() {
+  const { colors: c, materials: m } = CONFIG;
+  const normalMap = noiseNormalMap();
+  const matte = (color, options, grainScale = 1) =>
+    new THREE.MeshPhysicalMaterial({ color: paint(color), normalMap, normalScale: new THREE.Vector2(1, 1).multiplyScalar(m.noise.strength * grainScale), ...options });
+  const { shadowWarmth, ...skin } = m.skin;
+  const face = matte("#FFFFFF", {}, 0.5), drawing = faceTexture();
+  // A trace of red glow shows only where little light falls, so skin shadows go warm instead of grey.
+  const skinLook = { ...skin, sheenColor: new THREE.Color(c.skinSheen), emissive: new THREE.Color(c.skinShadow), emissiveIntensity: shadowWarmth };
+  return {
+    skin: matte(c.skin, skinLook, 0.5),
+    // The drawing also masks glow and sheen, so the eyes stay properly dark.
+    face: Object.assign(face, skinLook, { vertexColors: true, specularIntensity: 0.22, color: new THREE.Color(1, 1, 1), map: drawing, emissiveMap: drawing, sheenColorMap: drawing }),
+    hair: matte(c.hair, { ...m.hair, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, 0.2),
+    jacket: matte(c.jacket, m.jacket, 1.5),
+    trim: matte(c.jacketTrim, m.jacket, 1.5),
+    pants: matte(c.pants, m.pants, 1.5),
+    shoe: matte(c.shoe, m.shoe),
+    sole: matte(c.sole, m.shoe),
+    zipper: matte(c.zipper, m.zipper, 0.15),
+    tape: matte(c.zipperTape, m.jacket),
+    shade: new THREE.MeshBasicMaterial({ color: "#0B0908" }),       // the dark inside of the collar
+  };
+}
+
+function mesh(geometry, material, parent) {
+  const m = new THREE.Mesh(geometry, material);
+  m.castShadow = m.receiveShadow = true;
+  parent?.add(m);
+  return m;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   HEAD
+   ════════════════════════════════════════════════════════════════════════ */
+const FACE_SPAN = 1.2; // the face drawing covers -1.2 to 1.2 head units
+
+const scalpShape = (x, y, z) => smin(ellipsoid(x, y, z, CONFIG.head.skull), ellipsoid(x, y, z, CONFIG.head.cheeks), 0.35);
+
+function headShape(x, y, z) {
+  const H = CONFIG.head;
+  let d = smin(scalpShape(x, y, z), ellipsoid(x, y, z, H.chin), 0.3);
+  d = smin(d, ellipsoid(x, y, z, H.nose), 0.07);
+  return d;
+}
+
+function earShape(x, y, z) {
+  const { at, r } = CONFIG.head.ear;
+  // local axes: the ear leans out and back
+  const c = Math.cos(0.42), s = Math.sin(0.42), dx = x - at[0], dz = z - at[2];
+  const u = dx * c + dz * s, w = -dx * s + dz * c, v = y - at[1];
+  let d = ellipsoid(u, v, w, { at: [0, 0, 0], r: [r[0], r[1] * (1 + 0.1 * Math.sign(v)), r[2]] });
+  d = smax(d, -ellipsoid(u, v, w, { at: [r[0] * 0.55, 0.02, r[2] * 0.62], r: [r[0] * 0.62, r[1] * 0.58, r[2] * 0.62] }), 0.06);
+  return d;
+}
+
+function createHead() {
+  const head = new THREE.Group();
+  const geometry = sculpt(
+    (x, y, z) => smin(headShape(x, y, z), earShape(Math.abs(x), y, z), 0.07),
+    [-1.42, -1.12, -1.15], [1.42, 1.12, 1.2], 0.026);
+
+  // Second set of UVs: the face drawing, projected from straight ahead.
+  const p = geometry.getAttribute("position");
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i);
+    if (p.getZ(i) < 0) { const k = 1.19 / Math.max(Math.hypot(x, y), 1e-3); x *= k; y *= k; } // plain skin at the back
+    uv[i * 2] = x / FACE_SPAN / 2 + 0.5;
+    uv[i * 2 + 1] = y / FACE_SPAN / 2 + 0.5;
+  }
+  geometry.setAttribute("uv1", new THREE.BufferAttribute(uv, 2));
+
+  // Occlusion where the chin sits in the collar: darkest at the rim, gone a little way up the jaw.
+  const { r, top, shade } = CONFIG.jacket.collar, rim = top - CONFIG.head.y;
+  const color = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const out = Math.hypot(p.getX(i), p.getZ(i)) - r, up = p.getY(i) - rim;
+    const away = out < 0 && up < 0 ? 0 : Math.hypot(Math.max(out, 0), Math.max(up, 0));
+    color.fill(1 - shade * (1 - smoothstep(away, 0, 0.32)), i * 3, i * 3 + 3);
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(color, 3));
+  mesh(geometry, materials.face, head);
+  return head;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   FACE: printed on the skin, like the tampo print on a real figure
+   ════════════════════════════════════════════════════════════════════════ */
+function createFace(ctx) {
+  const { face: F } = CONFIG;
+  const C = Object.fromEntries(Object.entries(CONFIG.colors).map(([name, hex]) => [name, paint(hex).getStyle()]));
+  ctx.lineCap = ctx.lineJoin = "round";
+
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(side, 1);                                          // x now runs away from the nose
+
+    if (F.blush) {
+      const g = ctx.createRadialGradient(0.62, -0.46, 0, 0.62, -0.46, 0.22);
+      g.addColorStop(0, `rgba(226,110,84,${F.blush})`); g.addColorStop(1, "rgba(226,110,84,0)");
+      ctx.fillStyle = g; ctx.fillRect(0.3, -0.75, 0.65, 0.6);
+    }
+
+    // eye: local units, where the upright oval is 1 wide and 1 high either way
+    const E = F.eye;
+    ctx.save();
+    ctx.translate(E.x, E.y);
+    ctx.scale(E.w, E.h);
+    // The lower half of the eye turns down, away from the light, so its paint is mixed brighter to look right.
+    let g = ctx.createLinearGradient(0, 0.8, 0, -1);
+    g.addColorStop(0, C.eye); g.addColorStop(1, paint(CONFIG.colors.eyeLow).multiplyScalar(1.95).getStyle());
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+
+    const hx = -0.36 * side, hy = 0.4;                           // the viewer's upper left in both eyes, as one lamp would give
+    g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 0.17);
+    g.addColorStop(0, `rgba(255,255,255,${E.highlight})`); g.addColorStop(0.4, `rgba(255,255,255,${E.highlight * 0.7})`); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(hx - 0.2, hy - 0.2, 0.4, 0.4);
+
+    // upper lash line: thick, hugging the top of the oval, with a flick at the outer corner
+    const b = 1 - E.lid * 2;                                     // its lower edge
+    ctx.fillStyle = C.lash;
+    ctx.beginPath();
+    ctx.moveTo(-0.93, 0.36);
+    ctx.bezierCurveTo(-0.98, 0.78, -0.58, 1.08, 0, 1.08);
+    ctx.bezierCurveTo(0.5, 1.08, 0.84, 0.86, 1.02, 0.6);
+    ctx.bezierCurveTo(1.12, 0.58, 1.2, 0.6, 1.3, 0.66);
+    ctx.bezierCurveTo(1.26, 0.42, 1.14, 0.26, 0.97, 0.2);
+    ctx.bezierCurveTo(0.92, 0.46, 0.72, b - 0.04, 0.4, b);
+    ctx.bezierCurveTo(0, b + 0.04, -0.6, b + 0.02, -0.93, 0.36);
+    ctx.fill();
+    ctx.restore();
+
+    // brow
+    const B = F.brow;
+    ctx.save();
+    ctx.translate(B.x, B.y); ctx.rotate(degToRad(B.angle));
+    ctx.fillStyle = C.brow;
+    const l = B.length / 2, t = B.thickness / 2;
+    ctx.beginPath();
+    ctx.moveTo(-l, -t * 0.1);
+    ctx.bezierCurveTo(-l, t * 0.6, -l * 0.78, t * 0.9, -l * 0.4, t);
+    ctx.bezierCurveTo(0, t * 1.1, l * 0.65, t * 1.0, l, t * 0.05);
+    ctx.bezierCurveTo(l * 0.75, -t * 0.45, l * 0.2, -t * 0.75, -l * 0.4, -t * 0.95);
+    ctx.bezierCurveTo(-l * 0.78, -t * 1.05, -l, -t * 0.75, -l, -t * 0.1);
+    ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // ":3" mouth
+  const M = F.mouth;
+  ctx.strokeStyle = C.mouth; ctx.lineWidth = M.line;
+  ctx.beginPath();
+  ctx.moveTo(-M.w, M.y + 0.012);
+  ctx.bezierCurveTo(-M.w * 0.9, M.y - M.drop * 1.3, -M.w * 0.12, M.y - M.drop * 1.3, 0, M.y);
+  ctx.bezierCurveTo(M.w * 0.12, M.y - M.drop * 1.3, M.w * 0.9, M.y - M.drop * 1.3, M.w, M.y + 0.012);
+  ctx.stroke();
+
+  ctx.fillStyle = C.mole;
+  ctx.beginPath(); ctx.arc(F.mole.x, F.mole.y, F.mole.r, 0, Math.PI * 2); ctx.fill();
+}
+
+function faceTexture() {
+  const texture = canvasTexture(2048, 2048, (ctx, size) => {
+    ctx.fillStyle = paint(CONFIG.colors.skin).getStyle();
+    ctx.fillRect(0, 0, size, size);
+    const k = size / 2 / FACE_SPAN;
+    ctx.setTransform(k, 0, 0, -k, size / 2, size / 2);           // head units, y up
+    createFace(ctx);
+  });
+  texture.channel = 1;
+  return texture;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   HAIR
+   ════════════════════════════════════════════════════════════════════════ */
+
+/** Direction from the skull's centre. Around: 0 is the front, 90 the character's left. Up: 90 is the top. */
+function direction(around, up) {
+  const a = degToRad(around), e = degToRad(up);
+  return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+}
+
+/** Hair volume added on the crown and the back of the head, so the outline is not an even helmet. */
+function fullness(dir) {
+  const { crown, back } = CONFIG.hair.extra;
+  return crown * smoothstep(dir.y, 0.5, 0.95) + back * smoothstep(-dir.z, 0, 0.85) * smoothstep(dir.y, -0.75, 0.05);
+}
+
+/** The point on the skull in that direction, raised by `lift`. */
+function onSkull(dir, lift) {
+  const { at } = CONFIG.head.skull;
+  let a = 0.5, b = 1.4;
+  for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (scalpShape(at[0] + dir.x * m, at[1] + dir.y * m, at[2] + dir.z * m) < 0) a = m; else b = m; }
+  return dir.clone().multiplyScalar(a + lift).add(new THREE.Vector3(...at));
+}
+
+const slerp = (a, b, t) => {
+  const angle = a.angleTo(b);
+  if (angle < 1e-4) return a.clone();
+  return a.clone().multiplyScalar(Math.sin((1 - t) * angle) / Math.sin(angle)).addScaledVector(b, Math.sin(t * angle) / Math.sin(angle));
+};
+
+/**
+ * One chunky clump from a root to a soft round tip, lying over the skull.
+ * w: half width · lift: how far it bulges · flick: how far the tip kicks out · bow: sideways curve
+ */
+function clump({ from, to, w, lift = 0.1, flick = 0.03, bow = 0, root = 0.4, blunt = 2.8 }) {
+  const H = CONFIG.hair, a = direction(...from), b = direction(...to);
+  const across = new THREE.Vector3().crossVectors(a, b).normalize();
+  return bentSolid({
+    frame(t) {
+      const out = slerp(a, b, t).addScaledVector(across, bow * Math.sin(t * Math.PI)).normalize();
+      // the root rests on the mass below it, so neighbours overlap at the whorl instead of sinking out of sight
+      const seat = massAt(out) * 0.72 * (1 - smoothstep(t, 0.1, 0.6));
+      const raise = Math.max(0.03, seat) + H.volume * (lift * Math.sin(Math.min(1, t * 1.5 + 0.12) * Math.PI * 0.5) * (1 - 0.35 * t * t) + flick * smoothstep(t, 0.6, 1));
+      return { center: onSkull(out, raise + fullness(out)), out };
+    },
+    width: (t) => w * smoothstep(t, -0.004, 0.05) * Math.min(1, root + t * 1.1) * Math.pow(1 - Math.pow(t, blunt), H.tip),
+    flat: H.thickness, groove: H.groove, tipDetail: 1.8,
+  });
+}
+
+/** How far down the solid mass grows at each angle around the head (degrees up). The clumps hang past it and hide its edge. */
+const hairline = (around) => profile([[0, 32], [45, 28], [62, 16], [80, 25], [104, 24], [122, -8], [138, -54], [155, -68], [180, -68]], Math.abs(around));
+
+/** Thickness of the solid mass in a direction: nothing at the hairline, swelling towards the top. */
+function massAt(dir) {
+  const [edge, dome] = CONFIG.hair.cap;
+  const around = THREE.MathUtils.radToDeg(Math.atan2(dir.x, dir.z)), up = THREE.MathUtils.radToDeg(Math.asin(clamp(dir.y, -1, 1)));
+  return lerp(edge, dome, smoothstep(up, 8, 62)) * smoothstep(up - hairline(around), -2, 24);
+}
+
+function hairCap() {
+  const ball = new THREE.SphereGeometry(1, 144, 108);
+  ball.deleteAttribute("uv"); ball.deleteAttribute("normal");
+  const g = mergeVertices(ball, 1e-5);                           // one closed skin, without the seam of a sphere
+  const p = g.getAttribute("position"), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    const around = THREE.MathUtils.radToDeg(Math.atan2(v.x, v.z)), up = THREE.MathUtils.radToDeg(Math.asin(clamp(v.y, -1, 1)));
+    const on = smoothstep(up - hairline(around), -8, 2);
+    v.copy(onSkull(v, lerp(-0.14, 0.015 + massAt(v) + fullness(v) * smoothstep(up - hairline(around), 0, 24), on)));
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return grain(g);
+}
+
+function createHair() {
+  const [crownAround, crownUp] = CONFIG.hair.crown;
+  const rooted = (around, up = 66) => {
+    // roots ring the whorl, which sits a little behind the top
+    const dir = slerp(direction(crownAround, crownUp), direction(around, 0), (90 - up) / 90);
+    return [THREE.MathUtils.radToDeg(Math.atan2(dir.x, dir.z)), THREE.MathUtils.radToDeg(Math.asin(dir.normalize().y))];
+  };
+
+  // Fringe: seven thick clumps with uneven tips, swept towards the character's right.
+  const fringe = [
+    { from: rooted(-54, 85), to: [-59, -1], w: 0.27, lift: 0.14, flick: 0.02, bow: -0.04 },
+    { from: rooted(48, 85),  to: [60, 1],   w: 0.28, lift: 0.14, flick: 0.02, bow: 0.04 },
+    { from: rooted(36, 85),  to: [42, 8],   w: 0.27, lift: 0.18, flick: 0.04, bow: 0.1 },
+    { from: rooted(-30, 85), to: [-49, 4],  w: 0.31, lift: 0.17, flick: 0.03, bow: -0.01 },
+    { from: rooted(26, 85),  to: [17, 6],   w: 0.31, lift: 0.18, flick: 0.03, bow: 0.12 },
+    { from: rooted(-6, 85),  to: [-29, 6],  w: 0.32, lift: 0.2,  flick: 0.04, bow: 0.07 },
+    { from: rooted(14, 85),  to: [-8, -2],  w: 0.3,  lift: 0.22, flick: 0.03, bow: 0.12 },
+  ].map((c) => ({ ...c, blunt: 3 }));
+  // A shorter row behind it closes the gaps, so no bare forehead shows between the clumps.
+  const underFringe = [-50, -35, -15, 8, 30, 50].map((a, i) => ({
+    from: rooted(a * 0.8, 40), to: [a, [9, 11, 13, 11, 13, 10][i]], w: 0.26, lift: 0.1, flick: 0.01, blunt: 2.8,
+  }));
+
+  // Sides: three locks in front of each ear to the top of the cheek, three behind it that give
+  // the back its edge, and three on top that end just above the ear.
+  const sides = [-1, 1].flatMap((s) => [
+    { from: rooted(70 * s, 50),  to: [71 * s, -7],  w: 0.14, lift: 0.04, flick: 0, blunt: 5 },
+    { from: rooted(62 * s, 55),  to: [64 * s, -14], w: 0.16, lift: 0.06, flick: 0, blunt: 4.5 },
+    { from: rooted(54 * s, 60),  to: [56 * s, -5],  w: 0.16, lift: 0.08, flick: 0.01, blunt: 4.5 },
+    { from: rooted(132 * s, 40), to: [133 * s, -47], w: 0.24, lift: 0.07, flick: 0.04 },
+    { from: rooted(122 * s, 55), to: [123 * s, -36], w: 0.23, lift: 0.08, flick: 0.03 },
+    { from: rooted(112 * s, 70), to: [114 * s, -19], w: 0.21, lift: 0.1,  flick: 0.02 },
+    { from: rooted(70 * s, 85),  to: [75 * s, 10],  w: 0.26, lift: 0.11, flick: 0.01, bow: 0.02 * s },
+    { from: rooted(88 * s, 85),  to: [91 * s, 11],  w: 0.28, lift: 0.12, flick: 0.02 },
+    { from: rooted(106 * s, 78), to: [107 * s, 5],  w: 0.27, lift: 0.12, flick: 0.02 },
+  ]);
+
+  // Back: four overlapping layers, longest underneath. Every row is staggered against the one
+  // below it. `by` keeps the tips from lining up.
+  const row = (around, up, start, by, options) => around.map((a, i) => ({
+    from: rooted(a, start), to: [a + (i % 2 ? 4 : -3), up + by[i % by.length]], bow: 0.03 * (i % 2 ? 1 : -1), ...options,
+  }));
+  const back = [
+    ...row([131, 143, 156, 168, 180, 192, 204, 217, 229], -51, 10, [1, -7, 2, -4], { w: 0.25, lift: 0.09, flick: 0.07, blunt: 3 }),
+    ...row([127, 145, 163, 182, 200, 218, 233], -30, 50, [2, -5, 0, -3, 3], { w: 0.29, lift: 0.13, flick: 0.1 }),
+    ...row([126, 149, 172, 194, 216, 234], -9, 82, [2, 5, -4, 2], { w: 0.31, lift: 0.17, flick: 0.11 }),
+    ...row([138, 163, 188, 213], 16, 88, [0, 6, -3, 4], { w: 0.3, lift: 0.2, flick: 0.12 }),
+  ];
+
+  // Shorter locks on top that break up the dome from the front and sides.
+  const crown = [
+    { from: rooted(-64, 88), to: [-70, 29], w: 0.28, lift: 0.17, flick: 0.08, bow: -0.05 },
+    { from: rooted(64, 88),  to: [72, 31],  w: 0.28, lift: 0.17, flick: 0.08, bow: 0.05 },
+    { from: rooted(112, 88), to: [110, 27], w: 0.28, lift: 0.17, flick: 0.08, bow: 0.03 },
+    { from: rooted(248, 88), to: [250, 29], w: 0.28, lift: 0.17, flick: 0.08, bow: -0.03 },
+    { from: rooted(-20, 88), to: [-48, 33], w: 0.24, lift: 0.21, flick: 0.03, bow: 0.02 },
+    { from: rooted(48, 88),  to: [34, 35],  w: 0.23, lift: 0.2,  flick: 0.04, bow: 0.08 },
+  ];
+
+  const group = new THREE.Group();
+  mesh(mergeGeometries([hairCap(), ...[...back, ...sides, ...crown, ...underFringe, ...fringe].map(clump)]), materials.hair, group);
+
+  // Two small curved ahoge on the very top, the second shorter and curving the other way. Points are in strand heights.
+  const top = onSkull(direction(0, 87), 0.27 + CONFIG.hair.extra.crown), tall = CONFIG.hair.ahoge;
+  const strand = (points, w) => {
+    const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z).multiplyScalar(tall).add(top)));
+    const geometry = bentSolid({ frame: (t) => ({ center: curve.getPointAt(t), out: new THREE.Vector3(0, 0, 1) }), width: (t) => w * Math.sqrt(clamp(t * 12, 0, 1)) * Math.pow(1 - t ** 2.4, 0.55), flat: 0.8, tipDetail: 1.6 });
+    return mesh(geometry, materials.hair, group);
+  };
+  strand([[-0.1, -0.35, 0.1], [-0.18, 0.5, 0.15], [-0.45, 1.05, 0.2], [-1.0, 1.25, 0.28]], 0.046);
+  strand([[0.2, -0.35, -0.15], [0.3, 0.35, -0.2], [0.6, 0.75, -0.3], [1.05, 0.85, -0.42]], 0.04);
+  return group;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   BODY
+   ════════════════════════════════════════════════════════════════════════ */
+
+/** Padding: one broad swell on the chest and one on the back, split down the front by the zip. */
+function padding(x, y, z, rz) {
+  const { at, height, depth } = CONFIG.jacket.puff;
+  const u = (y - at) / height, facing = clamp(Math.abs(z) / rz, 0, 1);
+  return depth * Math.exp(-u * u) * facing * facing * (z > 0 ? 0.35 + 0.65 * smoothstep(Math.abs(x), 0.02, 0.22) : 1);
+}
+
+function torsoShape(x, y, z) {
+  const J = CONFIG.jacket;
+  const rx = profile(J.profile, y), rz = rx * J.depth;
+  let d = (Math.hypot(x / rx, z / rz) - 1) * rz - padding(x, y, z, rz);
+  d = smax(d, y - J.shoulder, 0.2);
+  return smax(d, J.hem - y, 0.1);
+}
+
+function sleeveShape(x, y, z) {
+  const { shoulder, elbow, wrist, r } = CONFIG.jacket.sleeve;
+  const [d1, t1] = segment(x, y, z, shoulder, elbow), [d2, t2] = segment(x, y, z, elbow, wrist);
+  const along = d1 < d2 ? t1 / 2 : 0.5 + t2 / 2;
+  return smin(d1, d2, 0.16) - lerp(r[0], r[1], along) - 0.006 * Math.sin(along * Math.PI);
+}
+
+const jacketShape = (x, y, z) => smin(torsoShape(x, y, z), sleeveShape(Math.abs(x), y, z), 0.09);
+
+/** The front of the jacket at that x and y. */
+function jacketFront(x, y) {
+  let a = 0, b = 1;
+  for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (jacketShape(x, y, m) < 0) a = m; else b = m; }
+  return a;
+}
+
+function createJacket() {
+  const J = CONFIG.jacket, jacket = new THREE.Group();
+  mesh(sculpt(jacketShape, [-1.42, 0.48, -0.78], [1.42, 2.12, 0.78], 0.016), materials.jacket, jacket);
+
+  // hem band
+  const hem = mesh(band(profile(J.profile, J.hem) + 0.035, 0.3, 0.13, 0.05), materials.trim, jacket);
+  hem.position.y = J.hem - 0.045;
+  hem.scale.z = J.depth + 0.02;
+
+  // stand-up collar: a soft-edged tube with a small V at the zip
+  const C = J.collar;
+  const collarRadius = (y) => C.r + 0.05 * (1 - smoothstep(y, C.bottom, C.top)); // a little wider at the base
+  const collarWall = (y) => C.wall * (1 + 0.25 * Math.sin(clamp((y - C.bottom) / (C.top - C.bottom), 0, 1) * Math.PI));
+  mesh(sculpt((x, y, z) => {
+    const r = collarRadius(y);
+    let d = Math.abs((Math.hypot(x / r, z / (r * 0.94)) - 1) * r) - collarWall(y);
+    d = smax(d, Math.abs(y - (C.top + C.bottom) / 2) - (C.top - C.bottom) / 2, 0.07);
+    const open = 0.012 + Math.max(0, y - C.bottom - 0.16) * 0.5;
+    return z > 0 ? smax(d, open - Math.abs(x), 0.05) : d;
+  }, [-0.62, C.bottom - 0.08, -0.62], [0.62, C.top + 0.08, 0.62], 0.017), materials.jacket, jacket);
+
+  // zip: cloth tape, metal teeth, slider and pull tab
+  const heights = Array.from({ length: 22 }, (_, i) => lerp(J.hem - 0.02, C.bottom + 0.2, i / 21));
+  const frontAt = (y) => Math.max(
+    jacketFront(0, clamp(y, J.hem + 0.07, J.shoulder)),
+    y > C.bottom + 0.02 ? (collarRadius(y) + collarWall(y)) * 0.94 - 0.012 : 0);
+  const line = new THREE.CatmullRomCurve3(heights.map((y) => new THREE.Vector3(0, y, frontAt(y))));
+  const smooth = line.getPoints(60).map((p) => [p.x, p.y, p.z]);
+  mesh(cord(smooth, 0.052, 0.28), materials.tape, jacket);
+  mesh(cord(smooth.map(([x, y, z]) => [x, y, z + 0.008]), 0.017, 0.8), materials.zipper, jacket);
+  const teeth = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.0105, 0.02), materials.zipper, 64);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < teeth.count; i++) {
+    const t = (i + 0.5) / teeth.count, p = line.getPointAt(t), dir = line.getTangentAt(t);
+    dummy.position.set(0, p.y, p.z + 0.012);
+    dummy.rotation.x = Math.atan2(dir.z, dir.y);
+    dummy.updateMatrix(); teeth.setMatrixAt(i, dummy.matrix);
+  }
+  teeth.castShadow = teeth.receiveShadow = true;
+  jacket.add(teeth);
+
+  const slider = new THREE.Group(), pull = line.getPointAt(0.9);
+  const box = (w, h, d, round) => {
+    const s = new THREE.Shape(), [a, b] = [w / 2 - round, h / 2 - round];
+    s.absarc(a, b, round, 0, Math.PI / 2); s.absarc(-a, b, round, Math.PI / 2, Math.PI); s.absarc(-a, -b, round, Math.PI, Math.PI * 1.5); s.absarc(a, -b, round, Math.PI * 1.5, Math.PI * 2);
+    return [s, (hole) => { if (hole) s.holes.push(hole); return grain(new THREE.ExtrudeGeometry(s, { depth: d, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 3, curveSegments: 8 })); }];
+  };
+  mesh(box(0.075, 0.075, 0.03, 0.02)[1](), materials.zipper, slider);
+  const hole = new THREE.Path(); hole.absellipse(0, -0.042, 0.013, 0.02, 0, Math.PI * 2, true);
+  const tab = mesh(box(0.05, 0.14, 0.012, 0.018)[1](hole).translate(0, -0.06, 0), materials.zipper, slider);
+  tab.position.set(0, -0.02, 0.036);
+  const pullDir = line.getTangentAt(0.9);
+  slider.position.copy(pull).add(new THREE.Vector3(0, 0, 0.012)); slider.rotation.x = Math.atan2(pullDir.z, pullDir.y);
+  tab.rotation.x = 0.1 - slider.rotation.x;                      // hangs straight down, resting on the jacket
+  jacket.add(slider);
+
+  for (const s of [-1, 1]) {
+    // slanted slit pocket: dark opening with a padded welt on its outer edge
+    const P = J.pocket;
+    const path = (dx, dz) => Array.from({ length: 9 }, (_, i) => {
+      const x = lerp(P.top[0], P.bottom[0], i / 8) + dx, y = lerp(P.top[1], P.bottom[1], i / 8);
+      return [(x + dz * 0.62) * s, y, jacketFront(x, y) + dz * 0.78];
+    });
+    const out = [0.62 * s, 0, 0.78];
+    mesh(cord(path(-0.016, 0.012), 0.024, 0.5, out), materials.tape, jacket);
+    mesh(cord(path(0.022, 0.014), 0.034, 0.75, out), materials.trim, jacket);
+
+    // folded cuff
+    const { elbow, wrist, r } = J.sleeve;
+    const w = new THREE.Vector3(wrist[0] * s, wrist[1], wrist[2]), e = new THREE.Vector3(elbow[0] * s, elbow[1], elbow[2]);
+    const dir = w.clone().sub(e).normalize();
+    const cuff = new THREE.Group();
+    mesh(band(r[1] + 0.052, 0.1, 0.15, 0.045), materials.trim, cuff);
+    mesh(band(r[1] + 0.02, 0.02, 0.1, 0.04), materials.tape, cuff).position.y = 0.085;
+    cuff.position.copy(w).addScaledVector(dir, 0.06);
+    cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    jacket.add(cuff);
+  }
+  return jacket;
+}
+
+/** Mitten with a separate thumb. Fingers point down -y, thumb forward, palm towards the body (-x). */
+function handGeometry() {
+  return sculpt((x, y, z) => {
+    let d = ellipsoid(x, y, z, { at: [0, -0.08, -0.01], r: [0.1, 0.16, 0.13] });
+    d = smin(d, ellipsoid(x, y, z, { at: [-0.018, -0.22, -0.035], r: [0.08, 0.17, 0.108] }), 0.08);
+    const [thumb] = segment(x, y, z, [-0.015, -0.03, 0.08], [-0.035, -0.19, 0.22]);   // a capsule, 40 degrees forward
+    return smin(d, thumb - 0.054, 0.014);
+  }, [-0.2, -0.46, -0.2], [0.2, 0.14, 0.32], 0.011);
+}
+
+function createLegs() {
+  const L = CONFIG.legs, legs = new THREE.Group();
+  mesh(sculpt((x, y, z) => {
+    const ax = Math.abs(x);
+    const [d0, t] = segment(ax, y, z, L.hip, L.ankle);
+    // baggy folds gather above the shoe
+    const folds = 0.016 * Math.sin(y * 34 + ax * 5 + z * 4) * smoothstep(t, 0.45, 0.85) + 0.008 * Math.sin(y * 17 - z * 6);
+    let d = d0 - lerp(L.r[0], L.r[1], t) - folds;
+    d = smax(d, 0.012 - ax, 0.05);                               // a gap between the legs
+    const hips = ellipsoid(x, y, z, { at: [0, L.hip[1] + 0.02, 0], r: [0.5, 0.2, 0.36] });
+    return smax(smin(d, hips, 0.08), L.ankle[1] - y, 0.06);
+  }, [-0.68, 0.06, -0.44], [0.68, L.hip[1] + 0.32, 0.44], 0.02), materials.pants, legs);
+
+  const upper = sculpt((x, y, z) => {
+    const toe = ellipsoid(x, y, z, { at: [0, 0.13, 0.2], r: [0.215, 0.175, 0.24] });
+    const heel = ellipsoid(x, y, z, { at: [0, 0.15, -0.07], r: [0.19, 0.2, 0.2] });
+    return smax(smin(toe, heel, 0.12), 0.05 - y, 0.03);
+  }, [-0.3, 0, -0.36], [0.3, 0.42, 0.52], 0.016);
+  const sole = sculpt((x, y, z) => {
+    const w = lerp(0.2, 0.235, smoothstep(z, -0.15, 0.2));
+    const [d] = segment(x / (w / 0.22), 0, z, [0, 0, -0.07], [0, 0, 0.225]);
+    return smax(d - 0.222, Math.abs(y - 0.045) - 0.042, 0.045);
+  }, [-0.32, -0.03, -0.36], [0.32, 0.12, 0.52], 0.014);
+
+  for (const s of [-1, 1]) {
+    const shoe = new THREE.Group();
+    mesh(upper, materials.shoe, shoe);
+    mesh(sole, materials.sole, shoe);
+    shoe.position.set(L.ankle[0] * s, 0, L.ankle[2]);
+    shoe.rotation.y = L.turnOut * s;
+    shoe.scale.setScalar(L.shoeScale);
+    legs.add(shoe);
+  }
+  return legs;
+}
+
+/** Everything below the head. The upper body is its own group, so it can breathe without lifting the feet. */
+function createBody() {
+  const body = new THREE.Group(), upper = new THREE.Group();
+  upper.add(createJacket());
+
+  const neck = mesh(grain(new THREE.CylinderGeometry(0.3, 0.34, 0.6, 40)), materials.skin, upper);
+  neck.position.y = 1.9;
+  const { r, top } = CONFIG.jacket.collar;                       // fills the collar under the chin, so no light gets in
+  mesh(new THREE.CylinderGeometry(r - 0.02, r, 0.16, 48), materials.shade, upper).position.y = top - 0.2;
+
+  const { elbow, wrist } = CONFIG.jacket.sleeve;
+  const geometry = handGeometry();
+  const mirrored = geometry.clone().scale(-1, 1, 1);
+  for (const name of ["position", "normal", "uv"]) {             // a mirrored mesh needs its triangles turned round
+    const a = mirrored.getAttribute(name), n = a.itemSize;
+    for (let i = 0; i < a.count; i += 3) for (let c = 0; c < n; c++) {
+      const j = (i + 1) * n + c, k = (i + 2) * n + c;
+      [a.array[j], a.array[k]] = [a.array[k], a.array[j]];
+    }
+  }
+  for (const s of [-1, 1]) {
+    const w = new THREE.Vector3(wrist[0] * s, wrist[1], wrist[2]), dir = w.clone().sub(new THREE.Vector3(elbow[0] * s, elbow[1], elbow[2])).normalize();
+    const hand = mesh(s > 0 ? geometry : mirrored, materials.skin, upper);
+    hand.scale.setScalar(CONFIG.hand.scale);
+    hand.position.copy(w).addScaledVector(dir, 0.2);
+    hand.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.lerp(new THREE.Vector3(0, -1, 0), 0.25).normalize());
+    hand.rotateY(-degToRad(CONFIG.hand.turn) * s);
+  }
+
+  upper.position.y = CONFIG.legs.rise;
+  body.add(upper, createLegs());
+  return { body, upper };
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   SCENE: studio, lights, camera
+   ════════════════════════════════════════════════════════════════════════ */
+
+/** Infinity cove: floor, a wide curve and a back wall in one sheet, with one soft grid running over all of it. */
+function createStudio(rig) {
+  const { colors: C, studio: S } = CONFIG;
+  const front = 26, top = 24, width = 90, steps = 32;
+  const line = [[0, front], [0, -S.wall]];                       // [height, depth] from behind the camera to the top of the wall
+  for (let i = 1; i <= steps; i++) { const a = (i / steps) * (Math.PI / 2); line.push([S.curve * (1 - Math.cos(a)), -S.wall - S.curve * Math.sin(a)]); }
+  line.push([top, -S.wall - S.curve]);
+
+  const g = new THREE.PlaneGeometry(width, 1, 1, line.length - 1);
+  const p = g.getAttribute("position"), uv = g.getAttribute("uv");
+  let along = -front;                                            // so a grid line passes under the figure
+  line.forEach(([y, z], i) => {
+    if (i) along += Math.hypot(y - line[i - 1][0], z - line[i - 1][1]);
+    for (const [j, x] of [[0, -width / 2], [1, width / 2]]) {
+      p.setXYZ(i * 2 + j, x, y, z);
+      uv.setXY(i * 2 + j, x / S.cell + 0.5, along / S.cell + 0.5);
+    }
+  });
+
+  // One square, with its lines crossing in the middle. Values are chosen so the colours survive tone mapping.
+  const paper = beforeToneMapping(C.background), ink = beforeToneMapping(C.grid);
+  const map = canvasTexture(512, 512, (ctx, size) => {
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
+    const half = (S.line / S.cell) * size, tint = new THREE.Color().setScalar(ink.y / paper.y);
+    const rgb = tint.getStyle().match(/[\d.]+/g).slice(0, 3).join(",");
+    for (const turn of [0, 1]) {
+      const fade = ctx.createLinearGradient(turn ? 0 : size / 2 - half, turn ? size / 2 - half : 0, turn ? 0 : size / 2 + half, turn ? size / 2 + half : 0);
+      fade.addColorStop(0, `rgba(${rgb},0)`); fade.addColorStop(0.35, `rgba(${rgb},1)`); fade.addColorStop(0.65, `rgba(${rgb},1)`); fade.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = fade; ctx.fillRect(0, 0, size, size);
+    }
+  });
+  map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 16;
+  const cove = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
+  cove.material.color.setRGB(...paper);
+  rig.add(cove);
+}
+
+/**
+ * Contact shadow: looks up at the figure from under the floor, keeps what is close to it, and blurs that.
+ * The feet never move, so one capture is enough.
+ */
+function createContactShadow(renderer, scene, figure) {
+  const { opacity, blur, height, size } = CONFIG.light.contact, res = 512;
+  const options = { type: THREE.HalfFloatType, depthBuffer: true };
+  let a = new THREE.WebGLRenderTarget(res, res, options), b = new THREE.WebGLRenderTarget(res, res, options);
+
+  const eye = new THREE.OrthographicCamera(-size / 2, size / 2, size / 2, -size / 2, 0, height);
+  eye.position.y = -0.001; eye.up.set(0, 0, 1); eye.lookAt(0, 1, 0);
+  const near = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,                                      // drawn at triple strength, so after the blur it is still full at the edge of the shoes
+    vertexShader: "varying float h; void main() { vec4 w = modelMatrix * vec4(position, 1.0); h = w.y; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: `varying float h; void main() { float k = clamp(1.0 - h / ${height.toFixed(3)}, 0.0, 1.0); gl_FragColor = vec4(0.0, 0.0, 0.0, 3.0 * k * k); }`,
+  });
+  const shot = new THREE.Scene(), home = figure.parent;
+  shot.overrideMaterial = near;
+  shot.add(figure);
+  const clear = renderer.getClearAlpha();
+  renderer.setClearAlpha(0);
+  renderer.setRenderTarget(a); renderer.clear(); renderer.render(shot, eye);
+  home.add(figure);
+
+  const quad = new FullScreenQuad();
+  for (const reach of [blur, blur * 0.45]) {                  // a second, finer pass hides the steps of the first
+    for (const [shader, uniform] of [[HorizontalBlurShader, "h"], [VerticalBlurShader, "v"]]) {
+      quad.material = new THREE.ShaderMaterial({ ...shader, uniforms: { tDiffuse: { value: a.texture }, [uniform]: { value: reach / 256 } }, blending: THREE.NoBlending, depthTest: false });
+      renderer.setRenderTarget(b); renderer.clear(); quad.render(renderer);
+      quad.material.dispose();
+      [a, b] = [b, a];
+    }
+  }
+  renderer.setRenderTarget(null); renderer.setClearAlpha(clear);
+  quad.dispose(); near.dispose(); b.dispose();
+
+  // `opacity` is how dark it looks on screen, so it is worked out on the far side of the tone mapping.
+  const paper = new THREE.Color(CONFIG.colors.background).convertLinearToSRGB(), shaded = paper.clone().multiplyScalar(1 - opacity).convertSRGBToLinear();
+  const strength = 1 - beforeToneMapping(shaded).y / beforeToneMapping(CONFIG.colors.background).y;
+
+  // The plane is seen from the other side, so its picture is laid on by world position.
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { map: { value: a.texture }, strength: { value: strength } },
+    vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform sampler2D map; uniform float strength; varying vec2 at; void main() { gl_FragColor = vec4(vec3(0.0), min(texture2D(map, at).a, 1.0) * strength); }",
+  }));
+  const p = plane.geometry.getAttribute("position"), uv = plane.geometry.getAttribute("uv"), v = new THREE.Vector3();
+  eye.updateMatrixWorld();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).project(eye); uv.setXY(i, v.x / 2 + 0.5, v.y / 2 + 0.5); }
+  plane.position.y = 0.004;
+  scene.add(plane);
+}
+
+function createScene() {
+  const { light: L, camera: V } = CONFIG;
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio * CONFIG.supersample, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = L.exposure;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color().setRGB(...beforeToneMapping(CONFIG.colors.background)); // #E9E9E9 once tone mapped
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = L.environment;
+  pmrem.dispose();
+
+  // Backdrop and lamps turn with the camera, as if the figure stood on a turntable. Every view
+  // gets the same backdrop and the same light from the front, top and left.
+  const rig = new THREE.Group();
+  scene.add(rig);
+  const light = ({ color, intensity, at }) => {
+    const l = new THREE.DirectionalLight(color, intensity);
+    l.position.set(...at); l.target.position.set(0, 2, 0);
+    rig.add(l, l.target);
+    return l;
+  };
+  scene.add(new THREE.HemisphereLight("#000000", L.bounce.color, L.bounce.intensity));
+  light(L.fill); light(L.rim);
+  // The key is a large soft box: a ring of lamps whose shadows overlap into one wide, soft edge.
+  const { samples, size } = L.key, ahead = new THREE.Vector3(...L.key.at).normalize();
+  const across = new THREE.Vector3(0, 1, 0).cross(ahead).normalize(), over = ahead.clone().cross(across);
+  for (let i = 0; i < samples; i++) {
+    const turn = (i / samples) * Math.PI * 2, reach = size * (i % 2 ? 0.55 : 1);
+    const at = new THREE.Vector3(...L.key.at).addScaledVector(across, Math.cos(turn) * reach).addScaledVector(over, Math.sin(turn) * reach);
+    const lamp = light({ ...L.key, intensity: L.key.intensity / samples, at });
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(768, 768);
+    Object.assign(lamp.shadow.camera, { left: -3.2, right: 3.2, top: 3.4, bottom: -3.4, near: 2, far: 22 });
+    lamp.shadow.bias = -0.0004; lamp.shadow.normalBias = 0.03;
+  }
+
+  createStudio(rig);
+
+  const camera = new THREE.PerspectiveCamera(V.fov, 1, 0.01, 70);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(...V.target);
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.06, enablePan: false, minDistance: 4, maxDistance: 21, minPolarAngle: 0.35, maxPolarAngle: Math.PI / 2 - 0.01 });
+
+  const composer = new EffectComposer(renderer);
+  const ao = new N8AOPass(scene, camera, 1, 1);
+  Object.assign(ao.configuration, { aoRadius: L.ao.radius, intensity: L.ao.intensity, distanceFalloff: L.ao.falloff, gammaCorrection: false });
+  ao.setQualityMode("High");
+  composer.addPass(ao);
+  composer.addPass(new OutputPass());
+  composer.addPass(new SMAAPass());
+
+  /** Keeps the backdrop, lamps and reflections facing the camera. */
+  const turnRig = () => {
+    rig.rotation.y = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+    scene.environmentRotation.y = rig.rotation.y;
+    materials.hair.envMapRotation.y = rig.rotation.y;
+  };
+
+  return { renderer, scene, camera, controls, composer, turnRig };
+}
+
+/* ── camera moves ──────────────────────────────────────────────────────── */
+
+function createViews({ camera, controls }) {
+  const V = CONFIG.camera, buttons = [...document.querySelectorAll("[data-view]")];
+  const target = new THREE.Vector3(...V.target), s = new THREE.Spherical();
+  let move = null, current = null;
+
+  const distance = () => Math.min(controls.maxDistance, Math.max(V.fitHeight, V.fitWidth / camera.aspect) / 2 / Math.tan(degToRad(V.fov / 2)));
+  const goal = (name) => new THREE.Spherical(distance(), Math.PI / 2 - degToRad(V.views[name].up), degToRad(V.views[name].around));
+  const place = (to) => { camera.position.setFromSpherical(to).add(target); camera.lookAt(target); };
+  const mark = (name) => { current = name; buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === name))); };
+
+  function show(name, instant = false) {
+    mark(name);
+    const to = goal(name);
+    if (instant) { move = null; place(to); controls.update(); return; }
+    s.setFromVector3(camera.position.clone().sub(target));
+    const turn = Math.atan2(Math.sin(to.theta - s.theta), Math.cos(to.theta - s.theta)); // the short way round
+    move = { from: s.clone(), to, turn, t: 0 };
+    controls.enabled = false;
+  }
+  buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
+  // Grabbing the figure always wins over a running camera move.
+  const release = () => { move = null; controls.enabled = true; mark(null); };
+  controls.domElement.addEventListener("pointerdown", release, { capture: true });
+  controls.domElement.addEventListener("wheel", release, { capture: true, passive: true });
+
+  return {
+    show,
+    refit() { if (current && !move) show(current, true); },
+    update(dt) {
+      if (!move) return controls.update(dt);
+      move.t = Math.min(1, move.t + dt / V.seconds);
+      const k = move.t < 0.5 ? 4 * move.t ** 3 : 1 - (-2 * move.t + 2) ** 3 / 2;
+      place(new THREE.Spherical(lerp(move.from.radius, move.to.radius, k), lerp(move.from.phi, move.to.phi, k), move.from.theta + move.turn * k));
+      if (move.t === 1) { move = null; controls.enabled = true; }
+    },
+  };
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   START
+   ════════════════════════════════════════════════════════════════════════ */
+function start() {
+  const stage = createScene();
+  const { renderer, scene, camera, composer } = stage;
+  materials = createMaterials();
+  // A material only obeys envMapIntensity when it carries the map itself.
+  materials.hair.envMap = scene.environment;
+
+  const figure = new THREE.Group();
+  const { body, upper } = createBody();
+  const head = createHead();
+  head.add(createHair());
+  // The head turns about the neck, not about its own centre.
+  const neck = new THREE.Group(), pivot = 2.1, { rise } = CONFIG.legs;
+  neck.position.y = pivot + rise; head.position.y = CONFIG.head.y - pivot;
+  neck.add(head);
+  figure.add(body, neck);
+  scene.add(figure);
+  createContactShadow(renderer, scene, figure);
+
+  const views = createViews(stage);
+  const resize = () => {
+    renderer.setSize(innerWidth, innerHeight);
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    views.refit();
+  };
+  resize();
+  addEventListener("resize", resize);
+
+  // ?view=back opens on a view, ?still holds the pose: handy for side-by-side screenshots
+  const query = new URLSearchParams(location.search);
+  views.show(query.get("view") in CONFIG.camera.views ? query.get("view") : "front", true);
+  const still = query.has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const I = CONFIG.idle, clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    if (!still) {
+      const breath = Math.sin((t / I.breathSeconds) * Math.PI * 2);
+      const hem = CONFIG.jacket.hem;
+      upper.scale.set(1 + I.breath * 0.6 * breath, 1 + I.breath * breath, 1 + I.breath * breath);
+      upper.position.y = rise - hem * I.breath * breath;               // grows from the hem up
+      neck.position.y = pivot + rise + (pivot - hem) * I.breath * breath;
+      const sway = (t / I.tiltSeconds) * Math.PI * 2;
+      neck.rotation.set(I.tilt * 0.4 * Math.sin(sway * 0.7 + 1), I.tilt * 1.2 * Math.sin(sway * 0.5), I.tilt * Math.sin(sway));
+    }
+    views.update(dt);
+    stage.turnRig();
+    composer.render();
+    document.body.dataset.ready = "true";
+  });
+}
+
+const status = document.getElementById("status");
+// Let the message paint first: sculpting takes a moment.
+requestAnimationFrame(() => setTimeout(() => {
+  try { start(); status.hidden = true; }
+  catch (error) { console.error(error); status.textContent = "The figure needs WebGL 2 and could not start here."; }
+}));
+</script>
+</body>
+</html>

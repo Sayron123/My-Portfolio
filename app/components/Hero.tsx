@@ -5,7 +5,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, Mail } from "lucide-react";
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import { LinkedInIcon } from "./LinkedIn/LinkedInIcon";
-import Chibi from "./chibi/Chibi";
+import Chibi3D from "./3D/Chibi3D";
 
 const EMAIL = "sayrondpabilando@gmail.com";
 
@@ -29,14 +29,8 @@ export default function Hero() {
     <section
       id="hero"
       ref={ref}
-      className="relative overflow-hidden bg-background px-4 pb-16 pt-8 sm:px-8 lg:flex lg:min-h-screen lg:items-center lg:pb-16"
+      className="relative overflow-hidden px-4 pb-16 pt-8 sm:px-8 lg:flex lg:min-h-screen lg:items-center lg:pb-16"
     >
-      {/* Dotted sketchbook paper */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(rgba(0,0,0,0.07)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_70%_45%,black,transparent_70%)] dark:[background-image:radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)]"
-      />
-
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-6 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
         <motion.div style={{ y: textY, opacity: textOpacity }} className="order-2 lg:order-1">
           <motion.div
@@ -160,7 +154,7 @@ export default function Hero() {
           transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
           className="order-1 h-[360px] sm:h-[440px] lg:order-2 lg:h-[600px]"
         >
-          <Chibi />
+          <Chibi3D />
         </motion.div>
       </div>
     </section>
