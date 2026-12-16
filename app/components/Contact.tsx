@@ -1,104 +1,62 @@
 "use client";
+
+import { useState, type FormEvent } from "react";
+import { ArrowRight, ArrowUp, ArrowUpRight, Mail } from "lucide-react";
 import SectionTitle from "./motion/SectionTitle";
-import { useState } from "react";
-import Reveal from "./motion/Reveal";
+
+const email = "sayrondpabilando@gmail.com";
 
 export default function Contact() {
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (status === "sending") return;
+    const form = event.currentTarget;
     setStatus("sending");
-
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
       });
-
       if (!res.ok) throw new Error("Failed to send");
-
+      form.reset();
       setStatus("success");
-      setForm({ name: "", email: "", message: "" });
     } catch {
       setStatus("error");
     }
   }
 
   return (
-    <section
-      id="contact"
-      className="border-t border-dashed border-neutral-300 px-4 py-16 dark:border-neutral-700 sm:px-8 lg:py-24"
-    >
-      <div className="mx-auto max-w-6xl">
-        <Reveal className="max-w-lg">
-          <SectionTitle>Contact</SectionTitle>
-          <p className="mt-3 text-lg leading-relaxed text-neutral-700 dark:text-neutral-300">
-            Have a project in mind or just want to say hi? Send a message.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
-            <input
-              type="text"
-              name="name"
-              placeholder="Name"
-              value={form.name}
-              onChange={handleChange}
-              required
-              className="rounded-xl border border-neutral-300 bg-card px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-black dark:border-neutral-700 dark:text-white dark:placeholder-neutral-500 dark:focus:ring-white"
-            />
-            <input
-              type="email"
-              name="email"
-              placeholder="Email"
-              value={form.email}
-              onChange={handleChange}
-              required
-              className="rounded-xl border border-neutral-300 bg-card px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-black dark:border-neutral-700 dark:text-white dark:placeholder-neutral-500 dark:focus:ring-white"
-            />
-            <textarea
-              name="message"
-              placeholder="Message"
-              rows={5}
-              value={form.message}
-              onChange={handleChange}
-              required
-              className="resize-none rounded-xl border border-neutral-300 bg-card px-4 py-3 text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-black dark:border-neutral-700 dark:text-white dark:placeholder-neutral-500 dark:focus:ring-white"
-            />
-
-            <button
-              type="submit"
-              disabled={status === "sending"}
-              className="mt-2 w-fit rounded-full bg-black px-6 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50 dark:bg-white dark:text-black"
-            >
-              {status === "sending" ? "Sending..." : "Send message"}
-            </button>
-
-            {status === "success" && (
-              <p className="text-sm text-green-600 dark:text-green-400">
-                Message sent! I'll get back to you soon.
-              </p>
-            )}
-            {status === "error" && (
-              <p className="text-sm text-red-600 dark:text-red-400">
-                Something went wrong. Please try again or email me directly.
-              </p>
-            )}
-          </form>
-          <p className="mt-6 text-sm text-neutral-600 dark:text-neutral-400">
-            Or email me at{" "}
-            <a href="mailto:sayrondpabilando@gmail.com" className="font-medium underline underline-offset-4 hover:text-black dark:hover:text-white">
-              sayrondpabilando@gmail.com
-            </a>
-          </p>
-        </Reveal>
-      </div>
-    </section>
+    <>
+      <section id="contact" className="split">
+        <div>
+          <SectionTitle>Get in touch</SectionTitle>
+          <p className="copy">I’m open to full-stack roles and freelance projects. Tell me about your team or what you’d like to build.</p>
+          <a className="text-link email" href={"mailto:" + email}><Mail size={19} /> {email}</a>
+          <div className="flex gap-6">
+            <a className="text-link" href="https://github.com/Sayron123" target="_blank" rel="noopener noreferrer">GitHub <ArrowUpRight size={16}/></a>
+            <a className="text-link" href="https://www.linkedin.com/in/sayron-pabilando-b747793a6" target="_blank" rel="noopener noreferrer">LinkedIn <ArrowUpRight size={16}/></a>
+          </div>
+        </div>
+        <form onSubmit={handleSubmit} className="contact-form" onInput={() => { if (status !== "sending") setStatus("idle"); }}>
+          <label>Name<input name="name" autoComplete="name" required readOnly={status === "sending"} /></label>
+          <label>Email<input name="email" type="email" autoComplete="email" required readOnly={status === "sending"} /></label>
+          <label>Message<textarea name="message" rows={5} required readOnly={status === "sending"} /></label>
+          <button className="btn primary" disabled={status === "sending"}>
+            {status === "sending" ? "Sending…" : "Send message"} <ArrowRight size={17} />
+          </button>
+          <div role="status">
+            {status === "success" && "Message sent. Thanks for getting in touch!"}
+            {status === "error" && <>I couldn’t receive your message. Please try again or <a className="underline" href={"mailto:" + email}>email me directly</a>.</>}
+          </div>
+        </form>
+      </section>
+      <footer>
+        <span>© {new Date().getFullYear()} Sayron D. Pabilando</span>
+        <a className="text-link" href="#hero">Back to top <ArrowUp size={16} /></a>
+      </footer>
+    </>
   );
 }

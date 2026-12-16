@@ -58,7 +58,7 @@ function Studio() {
 }
 
 /** Shows one scene at a time: the old one shrinks away, the new one pops up. */
-function Stage({ mood, pointer, drag, still }: { mood: Mood; pointer: RefObject<{ x: number; y: number }>; drag: RefObject<{ yaw: number; held: boolean }>; still: boolean }) {
+function Stage({ mood, pointer, drag, still, dark }: { dark: boolean; mood: Mood; pointer: RefObject<{ x: number; y: number }>; drag: RefObject<{ yaw: number; held: boolean }>; still: boolean }) {
   const [shown, setShown] = useState(mood);
   const group = useRef<THREE.Group>(null);
   const grow = useRef(0);
@@ -109,7 +109,7 @@ function Stage({ mood, pointer, drag, still }: { mood: Mood; pointer: RefObject<
 
   return (
     <>
-      <Cove diagonal={shown !== "hello"} position={[0, floor, 0]} />
+      <Cove dark={dark} diagonal={shown !== "hello"} position={[0, floor, 0]} />
       <group ref={group} rotation={[0, yaw, 0]} visible={false}>
         <Component pointer={pointer} still={still} />
       </group>
@@ -124,9 +124,10 @@ export type SceneProps = {
   still: boolean;
   active: boolean;
   lowPower: boolean;
+  dark: boolean;
 };
 
-export default function Scene({ mood, pointer, drag, still, active, lowPower }: SceneProps) {
+export default function Scene({ mood, pointer, drag, still, active, lowPower, dark }: SceneProps) {
   return (
     <Canvas
       shadows={lowPower ? false : { type: THREE.PCFShadowMap }}
@@ -138,7 +139,7 @@ export default function Scene({ mood, pointer, drag, still, active, lowPower }: 
       style={{ touchAction: "pan-y" }}
     >
       {/* opaque on purpose: a see-through canvas shows the page behind it, which is near black on the dark theme */}
-      <color attach="background" args={[BACKDROP]} />
+      <color attach="background" args={[dark ? "#1d1e22" : BACKDROP]} />
       <Studio />
       {/* bounce off the floor, weak fill from the right, faint rim from behind */}
       <hemisphereLight args={["#fff1de", "#ffdac0", 1.32]} />
@@ -158,7 +159,7 @@ export default function Scene({ mood, pointer, drag, still, active, lowPower }: 
       </directionalLight>
       <Ink lowPower={lowPower} />
       <CameraRig mood={mood} still={still} />
-      <Stage mood={mood} pointer={pointer} drag={drag} still={still} />
+      <Stage dark={dark} mood={mood} pointer={pointer} drag={drag} still={still} />
     </Canvas>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
+import { useTheme } from "next-themes";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "../motion/useReducedMotion";
 import { Gamepad2, Hand, Laptop, Moon, Pause, Play } from "lucide-react";
@@ -22,7 +24,7 @@ const SCENE_TEXT: Record<Mood, string> = {
 function Loading() {
   return (
     <div className="grid h-full place-items-center">
-      <span className="animate-pulse text-neutral-600">drawing Say…</span>
+      <span className="hand motion-safe:animate-pulse text-[var(--ink-soft)]">drawing Say…</span>
     </div>
   );
 }
@@ -37,6 +39,7 @@ function hasWebGL() {
 }
 
 export default function Chibi3D() {
+  const { resolvedTheme } = useTheme();
   const reduce = useReducedMotion();
   const [mood, setMood] = useState<Mood>(MOODS[0].id);
   // null until the visitor presses pause or play; then their choice wins.
@@ -50,7 +53,7 @@ export default function Chibi3D() {
   const start = useRef({ x: 0, moved: false });
 
   const playing = wantsPlay ?? !reduce;
-  const running = playing && onScreen && !dragging && !!device?.webgl;
+  const running = playing && onScreen && !dragging && !!device;
 
   // Check WebGL once the browser is idle, so the 3D never blocks the first paint.
   useEffect(() => {
@@ -93,7 +96,7 @@ export default function Chibi3D() {
 
   // Drag to turn him around, click for the next scene.
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || !e.isPrimary) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current.held = true;
     start.current = { x: e.clientX, moved: false };
@@ -103,7 +106,7 @@ export default function Chibi3D() {
     if (!drag.current.held) return;
     const dx = e.clientX - start.current.x;
     if (Math.abs(dx) > 5) start.current.moved = true;
-    drag.current.yaw = dx * 0.011;
+    if (device?.webgl) drag.current.yaw = dx * 0.011;
   };
   const onRelease = (clicked: boolean) => {
     if (!drag.current.held) return;
@@ -123,10 +126,11 @@ export default function Chibi3D() {
         onPointerMove={onMove}
         onPointerUp={() => onRelease(true)}
         onPointerCancel={() => onRelease(false)}
-        className={`relative min-h-0 w-full flex-1 touch-pan-y select-none overflow-hidden rounded-2xl bg-[#f1efe9] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+        className={`relative min-h-0 w-full flex-1 touch-pan-y select-none overflow-hidden portrait-stage ${!device?.webgl ? "cursor-pointer" : dragging ? "cursor-grabbing" : "cursor-grab"}`}
       >
         {device?.webgl ? (
           <Scene
+            dark={resolvedTheme === "dark"}
             mood={mood}
             pointer={pointer}
             drag={drag}
@@ -135,14 +139,22 @@ export default function Chibi3D() {
             lowPower={device.lowPower}
           />
         ) : device ? (
-          <div className="grid h-full place-items-center text-neutral-600">3D needs WebGL 2 to show.</div>
+          <Image src={`/images/chibi-${mood}.png`} alt="" fill className="object-contain" unoptimized />
         ) : (
           <Loading />
         )}
       </div>
 
-      <div className="mt-2 flex items-center sm:gap-1">
-        <div role="radiogroup" aria-label="Scene" className="flex items-center sm:gap-1">
+      {device?.webgl && mood === "hello" && (
+        <div className="turn-hint hand" aria-hidden>
+          Drag to turn
+          <svg viewBox="0 0 75 52">
+            <path d="M69 3Q77 42 7 39M19 29 5 39 18 49" />
+          </svg>
+        </div>
+      )}
+      <div className="scene-controls hand flex items-center">
+        <div role="group" aria-label="Scene" className="flex items-center">
           {MOODS.map((m) => {
             const Icon = ICONS[m.id];
             const on = mood === m.id;
@@ -150,16 +162,15 @@ export default function Chibi3D() {
               <motion.button
                 key={m.id}
                 type="button"
-                role="radio"
-                aria-checked={on}
+                aria-pressed={on}
                 onClick={() => setMood(m.id)}
                 whileHover={reduce ? undefined : { y: -2, rotate: -2 }}
                 whileTap={{ scale: 0.94 }}
-                className={`relative flex items-center gap-1.5 px-2 py-1.5 text-sm transition-colors sm:px-3 sm:text-lg ${
-                  on ? "text-foreground" : "text-neutral-500 hover:text-foreground dark:text-neutral-400"
+                className={`relative flex items-center justify-center gap-1.5 ${
+                  on ? "text-foreground" : "text-[var(--ink-soft)] hover:text-foreground"
                 }`}
               >
-                <Icon size={18} strokeWidth={on ? 2.2 : 1.8} className="hidden sm:block" />
+                <Icon size={18} strokeWidth={on ? 2.2 : 1.8} className="scene-icon" />
                 {m.label}
                 {on && (
                   // The underline draws itself over the five seconds, so it doubles as the timer.
@@ -191,7 +202,7 @@ export default function Chibi3D() {
           type="button"
           onClick={() => setWantsPlay(!playing)}
           aria-label={playing ? "Pause the slideshow" : "Play the slideshow"}
-          className="rounded-lg p-2 text-neutral-500 hover:text-foreground dark:text-neutral-400"
+          className="icon-btn"
         >
           {playing ? <Pause size={16} /> : <Play size={16} />}
         </button>

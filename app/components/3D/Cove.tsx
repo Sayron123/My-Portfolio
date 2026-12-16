@@ -6,8 +6,7 @@ import { cached, cachedMaterial, drawn } from "./kit";
 
 /** The studio: a light grey infinity cove with a soft grid, and the contact shadows on its floor. */
 
-export const BACKDROP = "#F1EFE9";
-const GRID = "#C9C5BE";
+export const BACKDROP = "#fbfaf6";
 
 /** Size of a grid square. */
 const CELL = 0.44;
@@ -38,12 +37,12 @@ const coveGeometry = () =>
   });
 
 /** The room floor follows the diagonal tiles. Fade the two grids together on the bend. */
-const coveMaterial = (diagonal: boolean) => cachedMaterial("cove:" + diagonal, () =>
+const coveMaterial = (diagonal: boolean, dark: boolean) => cachedMaterial(`cove:${diagonal}:${dark}`, () =>
   new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
-      paper: { value: new THREE.Color(BACKDROP) },
-      grid: { value: new THREE.Color(GRID) },
+      paper: { value: new THREE.Color(dark ? "#1d1e22" : BACKDROP) },
+      grid: { value: new THREE.Color(dark ? "#35373f" : "#dedcd5") },
       diagonal: { value: diagonal },
       cell: { value: CELL },
     },
@@ -70,15 +69,15 @@ const coveMaterial = (diagonal: boolean) => cachedMaterial("cove:" + diagonal, (
         float bend = smoothstep(3.25, 5.6, sheet.y);
         vec2 tile = vec2(sheet.x + sheet.y, sheet.x - sheet.y) * .7071;
         float line = mix(lines(tile / cell), lines(sheet / cell), diagonal ? bend : 1.);
-        gl_FragColor = vec4(mix(paper * (1. - .065 * bend), grid, line), 1.);
+        gl_FragColor = vec4(mix(paper * (1. - .022 * bend), grid, line), 1.);
         #include <colorspace_fragment>
       }
     `,
   })
 );
 
-export const Cove = ({ diagonal, ...props }: Omit<ThreeElements["mesh"], "args"> & { diagonal: boolean }) =>
-  <mesh geometry={coveGeometry()} material={coveMaterial(diagonal)} {...props} />;
+export const Cove = ({ diagonal, dark, ...props }: Omit<ThreeElements["mesh"], "args"> & { diagonal: boolean; dark: boolean }) =>
+  <mesh geometry={coveGeometry()} material={coveMaterial(diagonal, dark)} {...props} />;
 
 /** A blurred shadow in the shape that `draw` fills, on a square `size` wide, flat on the ground. */
 function GroundShadow({ name, size, blur, opacity, y, draw }: { name: string; size: number; blur: number; opacity: number; y: number; draw: (ctx: CanvasRenderingContext2D) => void }) {

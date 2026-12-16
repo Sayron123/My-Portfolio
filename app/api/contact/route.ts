@@ -14,7 +14,7 @@ export async function POST(request: Request) {
       );
     }
 
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: "Sayron's Portfolio <onboarding@resend.dev>",
       to: "sayrondpabilando@gmail.com", 
       replyTo: email,
@@ -22,6 +22,7 @@ export async function POST(request: Request) {
       text: `From: ${name} (${email})\n\n${message}`,
     });
 
+    if (error) return NextResponse.json({ error: "Unable to send message." }, { status: 502 });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Contact form error:", error);

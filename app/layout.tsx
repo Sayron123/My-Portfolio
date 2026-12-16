@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
@@ -11,6 +11,8 @@ const excalifont = localFont({
   display: "swap",
 });
 
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -18,11 +20,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sayron-portfolio.sayrondpabilando.workers.dev"),
-  title: "Sayron Pabilando — Software Developer",
-  description: "Portfolio of Sayron Pabilando — projects, skills, and experience in web development.",
+  title: "Sayron Pabilando — Full-Stack Developer",
+  description: "Portfolio of Sayron Pabilando — full-stack web apps, AI tools and connected devices built in Quezon City, Philippines.",
   openGraph: {
-    title: "Sayron Pabilando — Software Developer",
-    description: "Projects, skills, and experience.",
+    title: "Sayron Pabilando — Full-Stack Developer",
+    description: "Explore my comic publishing platform, AI study tools and automated garden.",
     url: "https://sayron-portfolio.sayrondpabilando.workers.dev",
     siteName: "Sayron Pabilando Portfolio",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
@@ -30,8 +32,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Sayron Pabilando — Software Developer",
-    description: "Projects, skills, and experience.",
+    title: "Sayron Pabilando — Full-Stack Developer",
+    description: "Explore my comic publishing platform, AI study tools and automated garden.",
     images: ["/og-image.png"],
   },
 };
@@ -44,11 +46,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${excalifont.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${excalifont.variable} ${geist.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      {/* The font class goes straight on body, so the page never depends on a theme token to get it. */}
-      <body className={`${excalifont.className} min-h-full flex flex-col`}>
+      <body className="min-h-full">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}
         </ThemeProvider>
