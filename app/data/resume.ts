@@ -11,6 +11,15 @@ export const resume = {
 
   workExperience: [
     {
+      role: "Freelance Full-Stack Developer",
+      company: "Self-employed",
+      period: "May 2026 – Present",
+      focus: "Full-stack web development for clients",
+      details: [
+        "Built Ryuwanshoy, a comic publishing platform for a Filipino comic creator, with Next.js, Supabase, and Cloudflare R2.",
+      ],
+    },
+    {
       role: "QA & UI/UX Intern",
       company: "Rumble Royale",
       period: "February – May 2026",
@@ -53,11 +62,30 @@ export const resume = {
     {
       name: "Guardner – Automated Smart Garden (Thesis)",
       period: "2024 – 2025",
-      stack: "IoT, C++, Sensors, Embedded Systems, System Architecture",
+      stack: "IoT, C++, ESP32 / Arduino, Flutter, Sensors, Embedded Systems",
       details: [
         "Designed and sole-authored an IoT system for automated garden management: watering, fertilizer dispensing, insecticide control, and pH level monitoring.",
         "Built a mobile app interface for real-time remote monitoring and control of all garden sensors and actuators.",
         "Thesis covers full system architecture, hardware integration design, sensor calibration logic, and the mobile interface specification.",
+      ],
+    },
+    {
+      name: "Sukat – Order and Stock App for Hardware Stores",
+      period: "Nov 2026 – Present",
+      stack: "Python, FastAPI, Gemini API",
+      details: [
+        "Phone-first app for Philippine hardware and construction supply stores, built so many stores can sign up and use it.",
+        "Staff take a photo of a handwritten stock list or sales receipt; AI reads it against the product list and updates stock.",
+        "Store roles (manager, secretary, member) and an AI chat that answers sales questions like top products by day, week, or month.",
+      ],
+    },
+    {
+      name: "inbound-triage – AI Message Triage",
+      period: "Oct 2026",
+      stack: "FastAPI, Docker, Supabase (RLS), Next.js, LLM classification",
+      details: [
+        "Sorts incoming messages by type and urgency with an LLM, stores them in Supabase with row-level security, and shows them on a Next.js dashboard.",
+        "Sends webhook alerts for urgent items.",
       ],
     },
   ],
@@ -66,7 +94,7 @@ export const resume = {
     languagesAndFrameworks: ["Python", "TypeScript", "JavaScript", "Java", "C++", "Vue 3", "FastAPI", "Next.js 15", "React"],
     frontend: ["HTML5", "CSS3", "Tailwind CSS", "shadcn/ui", "Pinia", "Vue Router", "Framer Motion"],
     backendAndDatabases: ["FastAPI", "Next.js App Router", "REST APIs", "JWT Auth", "Supabase (Postgres + Auth)", "MongoDB Atlas", "Firebase"],
-    cloudAndStorage: ["Cloudflare R2", "Cloudflare Pages", "Cloudflare Registrar"],
+    cloudAndStorage: ["Cloudflare R2", "Cloudflare Workers", "Cloudflare Registrar"],
     aiTools: ["Claude (Anthropic)", "Gemini", "Stitch", "Ollama"],
     toolsAndWorkflow: ["Git", "GitHub", "Docker", "VS Code", "Figma"],
     languages: ["English (Professional)", "Filipino (Native)"],
@@ -81,6 +109,7 @@ export const resume = {
   },
 
   certifications: [
+    "Prompt Engineering with the OpenAI API — DataCamp (Oct 29, 2026)",
     "Cloud Technical Series: AI in Action — Google Cloud APAC (2026)",
     "Cybersecurity Fundamentals: Understanding the Risk and Building Effective Defenses (2025)",
     "Next-Gen Tech Talks: IoT Application and Data-Driven Governance (2025)",

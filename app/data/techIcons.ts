@@ -1,5 +1,6 @@
-import { SiNextdotjs, SiSupabase, SiCloudflare, SiTailwindcss, SiFastapi, 
-  SiVuedotjs, SiMongodb, SiJsonwebtokens, SiCplusplus, SiMermaid, } from "react-icons/si";
+import { SiNextdotjs, SiSupabase, SiCloudflare, SiTailwindcss, SiFastapi,
+  SiVuedotjs, SiMongodb, SiJsonwebtokens, SiCplusplus, SiMermaid,
+  SiArduino, SiFlutter, SiPython, SiDocker, SiGooglegemini } from "react-icons/si";
 import { Bot } from "lucide-react"
 
 export const techIcons = {
@@ -14,6 +15,11 @@ export const techIcons = {
   "C++": SiCplusplus,
   "IBM Bob": Bot,
   "Mermaid": SiMermaid,
+  "Arduino": SiArduino,
+  "Flutter": SiFlutter,
+  "Python": SiPython,
+  "Docker": SiDocker,
+  "Gemini": SiGooglegemini,
 } as const;
 
 export type TechName = keyof typeof techIcons;

@@ -1,74 +1,80 @@
 "use client";
-import { useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp, X } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string };
+const prompts = ["What did Sayron build for Ryuwanshoy?", "What’s his experience with Python?"];
 
 export default function Chat({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const panel = useRef<HTMLDialogElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
 
-  async function handleSend() {
-    if (input.trim() === "") return;
-    setMessages((prev) => [...prev, { role: "user", content: input }]);
+  useEffect(() => {
+    if (isOpen) {
+      panel.current?.showModal();
+      field.current?.focus();
+    } else panel.current?.close();
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages, isLoading, isOpen]);
+
+  async function send(question: string) {
+    const message = question.trim();
+    if (!message || isLoading) return;
+    setMessages(prev => [...prev, { role: "user", content: message }]);
     setInput("");
     setIsLoading(true);
-
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: input }),
-    });
-
-    const data = await res.json();
-    setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
-    setIsLoading(false);
+    field.current?.focus();
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+      });
+      if (!res.ok) throw new Error("Chat unavailable");
+      const { reply } = await res.json();
+      if (!reply) throw new Error("Missing reply");
+      setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+    } catch {
+      setMessages(prev => [...prev, { role: "assistant", content: "I couldn’t get a reply. Please try again or contact Sayron by email." }]);
+    } finally {
+      setIsLoading(false);
+    }
   }
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed bottom-24 right-6 flex h-96 w-80 flex-col rounded-lg border bg-white shadow-xl dark:border-neutral-700 dark:bg-neutral-900">
-      <div className="flex items-center justify-between border-b p-3 dark:border-neutral-700">
-        <span className="font-semibold">Chat with Sayron</span>
-        <button onClick={onClose}>X</button>
+    <dialog className="chat" aria-labelledby="chat-title" ref={panel} onClose={onClose}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="chat-inner">
+        <div className="dialog-tools">
+          <h2 className="hand" id="chat-title">Ask about Sayron</h2>
+          <button className="icon-btn ml-auto" aria-label="Close chat" onClick={onClose}><X size={21} /></button>
+        </div>
+        <div className="chat-log" role="log" aria-label="Chat messages" ref={log}>
+          <p>I’m Sayron’s AI assistant. Ask me about his projects, experience or skills.</p>
+          {!messages.length && prompts.map(prompt => (
+            <button key={prompt} onClick={() => send(prompt)}>{prompt}</button>
+          ))}
+          {messages.map((message, i) => (
+            <p key={i} className={message.role}>{message.content}</p>
+          ))}
+          {isLoading && <span>Thinking…</span>}
+        </div>
+        <form onSubmit={e => { e.preventDefault(); send(input); }}>
+          <input ref={field} type="text" value={input} onChange={e => setInput(e.target.value)}
+            aria-label="Question for Sayron’s assistant" placeholder="Ask a question…" />
+          <button disabled={isLoading || !input.trim()} aria-label="Send question" className="icon-btn primary">
+            <ArrowUp size={20} />
+          </button>
+        </form>
       </div>
-
-      <div className="flex-1 space-y-2 overflow-y-auto p-3">
-        {messages.map((message, index) => (
-          <div key={index} className={message.role === "user" ? "text-right" : "text-left"}>
-            <span
-              className={
-                message.role === "user"
-                  ? "inline-block rounded-lg bg-black px-3 py-2 text-white dark:bg-white dark:text-black"
-                  : "inline-block rounded-lg bg-neutral-100 px-3 py-2 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
-              }
-            >
-              {message.content}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex gap-2 border-t p-2 dark:border-neutral-700">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") handleSend();
-          }}
-          placeholder="Type a message..."
-          className="flex-1 rounded border px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-800"
-        />
-        <button
-          onClick={handleSend}
-          disabled={isLoading}
-          className="rounded bg-black px-3 py-1 text-sm text-white dark:bg-white dark:text-black"
-        >
-          Send
-        </button>
-      </div>
-    </div>
+    </dialog>
   );
 }

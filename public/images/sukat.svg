@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <pattern id="ticks" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 0H40" stroke="#292524" stroke-width="2"/>
+    </pattern>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#C2410C" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#C2410C" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="#1C1917"/>
+  <rect width="1600" height="900" fill="url(#ticks)" opacity="0.6"/>
+  <circle cx="1180" cy="430" r="420" fill="url(#glow)"/>
+
+  <g font-family="Geist, Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="120" y="250" width="250" height="48" rx="24" fill="#292524"/>
+    <text x="245" y="282" text-anchor="middle" font-size="22" font-weight="600" fill="#FDBA74" letter-spacing="2">WORK IN PROGRESS</text>
+    <text x="116" y="440" font-size="150" font-weight="800" fill="#FAFAF9" letter-spacing="-4">Sukat</text>
+    <text x="122" y="512" font-size="36" fill="#D6D3D1">Order and stock app for</text>
+    <text x="122" y="560" font-size="36" fill="#D6D3D1">PH hardware supply stores.</text>
+    <text x="122" y="660" font-size="26" font-weight="600" fill="#C2410C" letter-spacing="1">Snap a list  ·  AI reads it  ·  Stock updates</text>
+  </g>
+
+  <!-- phone -->
+  <g transform="translate(1000 120)">
+    <rect x="0" y="0" width="330" height="660" rx="48" fill="#0C0A09" stroke="#44403C" stroke-width="6"/>
+    <rect x="22" y="22" width="286" height="616" rx="32" fill="#F5F5F4"/>
+    <rect x="125" y="36" width="80" height="14" rx="7" fill="#0C0A09"/>
+    <!-- handwritten list on a paper -->
+    <g transform="rotate(-4 165 260)">
+      <rect x="58" y="96" width="214" height="300" rx="10" fill="#FFFFFF" stroke="#E7E5E4" stroke-width="3"/>
+      <path d="M84 146c20-6 40 6 60 0s40 6 66 0" stroke="#57534E" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M84 196c26-6 44 6 70 0s30 4 44 0" stroke="#57534E" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M84 246c18-6 36 6 54 0s46 6 72 0" stroke="#57534E" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M84 296c22-6 30 6 52 0" stroke="#57534E" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M84 346c26-6 50 6 76 0s26 4 40 0" stroke="#57534E" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </g>
+    <!-- scan frame -->
+    <g stroke="#C2410C" stroke-width="8" fill="none" stroke-linecap="round">
+      <path d="M48 112v-36h36"/><path d="M246 76h36v36"/>
+      <path d="M282 384v36h-36"/><path d="M84 420h-36v-36"/>
+    </g>
+    <rect x="52" y="250" width="226" height="6" rx="3" fill="#C2410C" opacity="0.9"/>
+    <!-- result rows -->
+    <g font-family="Geist, Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20">
+      <rect x="44" y="452" width="242" height="48" rx="12" fill="#FFFFFF" stroke="#E7E5E4" stroke-width="2"/>
+      <text x="62" y="483" fill="#1C1917" font-weight="600">Cement 40kg</text>
+      <text x="268" y="483" fill="#C2410C" font-weight="700" text-anchor="end">x12</text>
+      <rect x="44" y="510" width="242" height="48" rx="12" fill="#FFFFFF" stroke="#E7E5E4" stroke-width="2"/>
+      <text x="62" y="541" fill="#1C1917" font-weight="600">Rebar 10mm</text>
+      <text x="268" y="541" fill="#C2410C" font-weight="700" text-anchor="end">x30</text>
+      <rect x="44" y="568" width="242" height="48" rx="12" fill="#1C1917"/>
+      <text x="165" y="599" fill="#FAFAF9" font-weight="600" text-anchor="middle">Save to stock</text>
+    </g>
+  </g>
+
+  <!-- tape measure strip -->
+  <g transform="translate(0 820)">
+    <rect width="1600" height="80" fill="#C2410C"/>
+    <g stroke="#1C1917" stroke-width="3">
+      <path d="M20 0v34M60 0v18M100 0v18M140 0v18M180 0v34M220 0v18M260 0v18M300 0v18M340 0v34M380 0v18M420 0v18M460 0v18M500 0v34M540 0v18M580 0v18M620 0v18M660 0v34M700 0v18M740 0v18M780 0v18M820 0v34M860 0v18M900 0v18M940 0v18M980 0v34M1020 0v18M1060 0v18M1100 0v18M1140 0v34M1180 0v18M1220 0v18M1260 0v18M1300 0v34M1340 0v18M1380 0v18M1420 0v18M1460 0v34M1500 0v18M1540 0v18M1580 0v18"/>
+    </g>
+  </g>
+</svg>

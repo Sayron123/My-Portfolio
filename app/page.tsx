@@ -1,32 +1,33 @@
-"use client"
+"use client";
 
-import Nav from "./components/bars/Nav";
-import Hero from "./components/Hero"; 
-import About from "./components/About";
+import { useState } from "react";
+import { MotionConfig } from "framer-motion";
+import Navigation from "./components/bars/Navigation";
+import ScrollProgress from "./components/motion/ScrollProgress";
+import Hero from "./components/Hero";
 import Projects from "./components/Projects";
+import About from "./components/About";
+import Experience from "./components/Experience";
 import Certifications from "./components/Certifications";
 import Contact from "./components/Contact";
-import BackToTop from "./components/buttons/BackToTop";
 import Chat from "./components/Chat";
-import { useState } from "react";
-import Experience from "./components/Experience";
 
 export default function Home() {
   const [isChatOpen, setIsChatOpen] = useState(false);
-
   return (
-    <>
-    <Nav onChatClick={() => setIsChatOpen((v) => !v)} />
-    <main>
+    <MotionConfig reducedMotion="user">
+      <a className="skip-link" href="#projects">Skip to projects</a>
+      <ScrollProgress />
+      <Navigation onChatClick={() => setIsChatOpen(true)} />
+      <main className="sheet">
         <Hero />
+        <Projects />
         <About />
         <Experience />
-        <Projects />
-        <Chat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
         <Certifications />
         <Contact />
       </main>
-      <BackToTop />
-    </>
+      <Chat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
+    </MotionConfig>
   );
 }

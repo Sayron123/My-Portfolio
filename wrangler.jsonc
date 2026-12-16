@@ -3,6 +3,8 @@
   "compatibility_date": "2026-07-16",
   "compatibility_flags": ["nodejs_compat"],
   "main": ".open-next/worker.js",
+  // Otherwise Wrangler adds a __name() helper to the inline theme script, which then fails in the browser.
+  "keep_names": false,
   "assets": {
     "directory": ".open-next/assets"
   }

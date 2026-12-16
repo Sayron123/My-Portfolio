@@ -1,60 +1,46 @@
+import { ArrowUpRight, Award } from "lucide-react";
+import SectionTitle from "./motion/SectionTitle";
 import { hackathons } from "../data/hackathon";
 import { certifications } from "../data/certification";
 
 export default function Certifications() {
   return (
-    <section id="certifications" className="px-6 py-16">
-      <div className="mx-auto max-w-6xl">
-        <h2 className="text-2xl font-bold mb-8">Hackathons & Certifications</h2>
-
-        <h3 className="text-lg font-semibold mb-4">Hackathons</h3>
-        <div className="grid gap-4 sm:grid-cols-2 mb-10">
-          {hackathons.map((h) => (
-            <div
-              key={h.name}
-              className="rounded-lg border border-gray-200 dark:border-gray-800 p-4 flex flex-col gap-1"
-            >
-              <p className="font-semibold">{h.name}</p>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                {h.organizer} · {h.date}
-              </p>
-              {h.project && <p className="text-sm">Project: {h.project}</p>}
-              {h.result && <p className="text-sm">{h.result}</p>}
-              {(h.link || h.certificate) && (
-                <div className="flex gap-3 text-sm mt-1">
-                  {h.link && (
-                    <a href={h.link} target="_blank" className="underline">
-                      Project
-                    </a>
-                  )}
-                  {h.certificate && (
-                    <a href={h.certificate} target="_blank" className="underline">
-                      Certificate
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
+    <section id="certifications" className="credentials">
+      <SectionTitle>Credentials</SectionTitle>
+      <div className="split">
+        <div>
+          <h3 className="hand subhead">Hackathons</h3>
+          {hackathons.map(h => (
+            <article key={h.name}>
+              <Award size={30} className="text-accent" />
+              <p className="meta">{h.organizer} · {h.date}</p>
+              <h4>{h.name}</h4>
+              <p>{h.project} · {h.result}</p>
+              <div className="flex flex-wrap gap-5 mt-3">
+                {h.link && <a href={h.link} className="text-link" target="_blank" rel="noopener noreferrer">Project <ArrowUpRight size={16} /></a>}
+                {h.certificate && <a href={h.certificate} className="text-link" target="_blank" rel="noopener noreferrer">Certificate <ArrowUpRight size={16} /></a>}
+              </div>
+            </article>
           ))}
         </div>
-
-        <h3 className="text-lg font-semibold mb-4">Certifications</h3>
-        <ul className="flex flex-col gap-3">
-          {certifications.map((c) => (
-            <li
-              key={c.name}
-              className="flex flex-col sm:flex-row sm:justify-between border-b border-gray-200 dark:border-gray-800 pb-3"
-            >
-              <span>
-                {c.name}
-                {c.issuer && (
-                  <span className="text-gray-600 dark:text-gray-400"> · {c.issuer}</span>
-                )}
-              </span>
-              <span className="text-sm text-gray-600 dark:text-gray-400">{c.date}</span>
-            </li>
-          ))}
-        </ul>
+        <div>
+          <h3 className="hand subhead">Certifications</h3>
+          <ul>
+            {certifications.map(c => (
+              <li key={c.name}>
+                <div>
+                  {c.url ? (
+                    <a href={c.url} target="_blank" rel="noopener noreferrer">
+                      {c.name} <ArrowUpRight size={17} className="inline" />
+                    </a>
+                  ) : c.name}
+                  {c.issuer && <p>{c.issuer}</p>}
+                </div>
+                <span className="meta">{c.date}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
