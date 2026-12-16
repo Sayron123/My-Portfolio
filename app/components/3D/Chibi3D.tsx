@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "../motion/useReducedMotion";
 import { Gamepad2, Hand, Laptop, Moon, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { MOODS, MOOD_SECONDS, nextMood, type Mood } from "./moods";
@@ -29,14 +30,14 @@ function Loading() {
 function hasWebGL() {
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    return !!c.getContext("webgl2");
   } catch {
     return false;
   }
 }
 
 export default function Chibi3D() {
-  const reduce = !!useReducedMotion();
+  const reduce = useReducedMotion();
   const [mood, setMood] = useState<Mood>(MOODS[0].id);
   // null until the visitor presses pause or play; then their choice wins.
   const [wantsPlay, setWantsPlay] = useState<boolean | null>(null);
@@ -122,7 +123,7 @@ export default function Chibi3D() {
         onPointerMove={onMove}
         onPointerUp={() => onRelease(true)}
         onPointerCancel={() => onRelease(false)}
-        className={`relative min-h-0 w-full flex-1 touch-pan-y select-none overflow-hidden rounded-2xl bg-[#e9e9e9] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+        className={`relative min-h-0 w-full flex-1 touch-pan-y select-none overflow-hidden rounded-2xl bg-[#f1efe9] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
       >
         {device?.webgl ? (
           <Scene
@@ -134,7 +135,7 @@ export default function Chibi3D() {
             lowPower={device.lowPower}
           />
         ) : device ? (
-          <div className="grid h-full place-items-center text-neutral-600">3D needs WebGL to show.</div>
+          <div className="grid h-full place-items-center text-neutral-600">3D needs WebGL 2 to show.</div>
         ) : (
           <Loading />
         )}

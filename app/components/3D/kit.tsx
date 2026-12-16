@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { LIGHT, type V3 } from "./vinyl";
+import { paint, type V3 } from "./vinyl";
 
 /**
  * The kit: shapes and matte paint that every scene shares.
@@ -33,12 +33,9 @@ export function cachedMaterial<T extends THREE.Material>(key: string, make: () =
 
 // ── paint ──────────────────────────────────────────────────────────────
 
-/**
- * Props skip tone mapping and are scaled to the light instead, so pale floors and fabrics keep
- * their colour under the bright studio light the figure needs.
- */
+/** Matte props share the character's studio lighting. */
 const matte = (color: string, map: THREE.Texture | null = null) =>
-  new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(1 / LIGHT.white), map, roughness: 0.8, toneMapped: false });
+  new THREE.MeshStandardMaterial({ color: paint(color), map, roughness: 0.8, toneMapped: false });
 
 export const painted = (color: string) => cachedMaterial(`paint:${color}`, () => matte(color));
 

@@ -51,7 +51,12 @@ export default function Certifications() {
               className="flex flex-col sm:flex-row sm:justify-between border-b border-gray-200 dark:border-gray-800 pb-3"
             >
               <span>
-                {c.name}
+                {c.url ? (
+                  <a href={c.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-[var(--accent)]">
+                    {c.name}
+                    <span aria-hidden> ↗</span>
+                  </a>
+                ) : c.name}
                 {c.issuer && (
                   <span className="text-gray-600 dark:text-gray-400"> · {c.issuer}</span>
                 )}

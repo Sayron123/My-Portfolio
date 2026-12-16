@@ -1,7 +1,7 @@
 "use client";
 
 import type { ThreeElements } from "@react-three/fiber";
-import { ball, box, cable, can, cutout, drawn, lathe, painted, Part, printed, ring, tube } from "./kit";
+import { Blob, ball, box, cable, can, cutout, drawn, lathe, Part, printed, ring, tube } from "./kit";
 
 /** Furniture and small things the scenes share. Everything stands on y = 0. */
 
@@ -51,13 +51,29 @@ function planks(light: string, dark: string) {
 
 export function Floor({ kind }: { kind: "oak" | "walnut" | "plaster" }) {
   const side = kind === "plaster" ? "#e6e1d5" : kind === "oak" ? "#cfae8b" : "#b9a798";
-  const map = kind === "oak" ? planks("#e0bd94", "#a87c53") : kind === "walnut" ? planks("#c08e63", "#80532f") : undefined;
+  const map = kind === "oak" ? planks("#e0bd94", "#a87c53")
+    : kind === "walnut" ? planks("#c08e63", "#80532f")
+    : drawn("tiles", 512, (ctx, size) => {
+        ctx.fillStyle = "#f3efe5";
+        ctx.fillRect(0, 0, size, size);
+        ctx.strokeStyle = "#cfc5b4";
+        for (let i = 1; i < 6; i++) {
+          const t = size * i / 6;
+          ctx.beginPath();
+          ctx.moveTo(t, 0);
+          ctx.lineTo(t, size);
+          ctx.moveTo(0, t);
+          ctx.lineTo(size, t);
+          ctx.stroke();
+        }
+      });
   return (
     <group>
-      <Part geo={box(FLOOR, 0.34, FLOOR, 0.03)} color={side} position={[0, -0.17, 0]} receiveShadow />
+      <Part geo={box(FLOOR, 0.27, FLOOR, 0.03)} color={side} position={[0, -0.135, 0]} receiveShadow />
+      <Blob color="#40231e" opacity={0.42} size={4.2} position={[0, 0.007, 0]} rotation={[-Math.PI / 2, 0, 0]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
         <planeGeometry args={[FLOOR - 0.05, FLOOR - 0.05]} />
-        <primitive object={map ? printed(map) : painted("#f3efe5")} attach="material" />
+        <primitive object={printed(map)} attach="material" />
       </mesh>
     </group>
   );
@@ -382,7 +398,7 @@ const starShape = () =>
 
 export const Star = (at: At) => (
   <group {...at}>
-    <Part geo={starShape()} color="#f8d06b" castShadow={false} />
+    <Part geo={starShape()} color="#ffdb85" castShadow={false} />
   </group>
 );
 
@@ -399,7 +415,7 @@ export const Moon = (at: At) => (
         s.absarc(0, 0, R, tilt + outer, tilt - outer + Math.PI * 2, false);
         s.absarc(Math.cos(tilt) * gap, Math.sin(tilt) * gap, r, tilt - inner, tilt + inner - Math.PI * 2, true);
       })}
-      color="#f8d06b"
+      color="#ffdb85"
       castShadow={false}
     />
   </group>
@@ -408,7 +424,7 @@ export const Moon = (at: At) => (
 export const Cloud = (at: At) => (
   <group {...at}>
     {[[-0.24, -0.03, 0.13], [-0.08, 0.06, 0.18], [0.12, 0.03, 0.16], [0.28, -0.04, 0.11], [0.02, -0.07, 0.13]].map(([x, y, r], i) => (
-      <Part key={i} geo={ball()} color="#cfdcec" castShadow={false} scale={[r, r, r * 0.6]} position={[x, y, i * 0.004]} />
+      <Part key={i} geo={ball()} color="#fff6e8" castShadow={false} scale={[r, r, r * 0.6]} position={[x, y, i * 0.004]} />
     ))}
   </group>
 );
@@ -422,6 +438,11 @@ export function AlarmClock(at: At) {
           <Part geo={can(0.23, 0.23, 0.15, 0.03)} color={brass} position={[0, -0.075, 0]} />
           <Part geo={can(0.18, 0.18, 0.02, 0.005)} color="#fbf6e6" position={[0, 0.065, 0]} />
         </group>
+        {Array.from({ length: 12 }, (_, i) => (
+          <group key={i} rotation={[0, 0, i * Math.PI / 6]}>
+            <Part geo={box(0.009, 0.028, 0.006)} castShadow={false} color="#765844" position={[0, 0.148, 0.087]} />
+          </group>
+        ))}
         <Part geo={box(0.018, 0.14, 0.01, 0.004)} color="#3a302a" position={[0, 0.06, 0.095]} />
         <Part geo={box(0.018, 0.1, 0.01, 0.004)} color="#3a302a" position={[-0.025, -0.04, 0.095]} rotation={[0, 0, -0.55]} />
         {[-1, 1].map((s) => (
@@ -441,8 +462,9 @@ export function AlarmClock(at: At) {
 export function BedsideLamp(at: At) {
   return (
     <group {...at}>
+      <Blob color="#ffefba" opacity={0.88} size={1.02} position={[0, 0.63, 0.33]} rotation={[0, -0.6, 0]} />
       <Part geo={lathe("lamp-foot", [[0, 0], [0.17, 0], [0.17, 0.04], [0.1, 0.07], [0.17, 0.2], [0.13, 0.32], [0.05, 0.37], [0, 0.4]], { smooth: true })} color={WOOD_DARK} />
-      <Part geo={lathe("lampshade", [[0, 0.4], [0.33, 0.4], [0.335, 0.42], [0.22, 0.86], [0.2, 0.87], [0, 0.87]])} color="#ffdf94" glow />
+      <Part geo={lathe("lampshade", [[0, 0.4], [0.33, 0.4], [0.335, 0.42], [0.22, 0.86], [0.2, 0.87], [0, 0.87]])} color="#ffdfa8" glow />
     </group>
   );
 }

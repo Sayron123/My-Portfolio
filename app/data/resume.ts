@@ -109,6 +109,7 @@ export const resume = {
   },
 
   certifications: [
+    "Prompt Engineering with the OpenAI API — DataCamp (Oct 29, 2026)",
     "Cloud Technical Series: AI in Action — Google Cloud APAC (2026)",
     "Cybersecurity Fundamentals: Understanding the Risk and Building Effective Defenses (2025)",
     "Next-Gen Tech Talks: IoT Application and Data-Driven Governance (2025)",

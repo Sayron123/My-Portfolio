@@ -5,27 +5,26 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { BACKDROP, Cove } from "./Cove";
+import { Ink } from "./Ink";
 import { hairMaterial } from "./Head";
 import type { Mood } from "./moods";
 import { VIEWS } from "./scenes";
-import { LIGHT } from "./vinyl";
 
-const FOV = 22;
-
-/** Moves the camera to the scene's angle, far enough back that it fits any canvas shape. */
+/** Parallel projection keeps the far and near edges of each miniature the same size. */
 function CameraRig({ mood, still }: { mood: Mood; still: boolean }) {
   const size = useThree((s) => s.size);
-  const now = useRef<{ pitch: number; aim: number; distance: number } | null>(null);
+  const now = useRef<{ pitch: number; aim: number; zoom: number } | null>(null);
   useFrame(({ camera }, delta) => {
     const { pitch, aim, fit } = VIEWS[mood];
-    const aspect = size.width / Math.max(1, size.height);
-    const distance = Math.max(fit[1], fit[0] / aspect) / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const n = (now.current ??= { pitch, aim, distance });
+    const zoom = Math.min(size.width / fit[0], size.height / fit[1]) / 2;
+    const n = (now.current ??= { pitch, aim, zoom });
     const k = still ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 9);
     n.pitch += (pitch - n.pitch) * k;
     n.aim += (aim - n.aim) * k;
-    n.distance += (distance - n.distance) * k;
-    camera.position.set(0, n.aim + Math.sin(n.pitch) * n.distance, Math.cos(n.pitch) * n.distance);
+    n.zoom += (zoom - n.zoom) * k;
+    camera.zoom = n.zoom;
+    camera.updateProjectionMatrix();
+    camera.position.set(0, n.aim + Math.sin(n.pitch) * 12, Math.cos(n.pitch) * 12);
     camera.lookAt(0, n.aim, 0);
   });
   return null;
@@ -110,7 +109,7 @@ function Stage({ mood, pointer, drag, still }: { mood: Mood; pointer: RefObject<
 
   return (
     <>
-      <Cove position={[0, floor, 0]} />
+      <Cove diagonal={shown !== "hello"} position={[0, floor, 0]} />
       <group ref={group} rotation={[0, yaw, 0]} visible={false}>
         <Component pointer={pointer} still={still} />
       </group>
@@ -133,21 +132,22 @@ export default function Scene({ mood, pointer, drag, still, active, lowPower }: 
       shadows={lowPower ? false : { type: THREE.PCFShadowMap }}
       frameloop={active ? "always" : "never"}
       dpr={lowPower ? [1, 1.5] : [1, 2]}
-      gl={{ antialias: true, alpha: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: LIGHT.exposure }}
-      camera={{ fov: FOV, near: 0.01, far: 80 }}
+      orthographic flat
+      gl={{ antialias: false, alpha: false }}
+      camera={{ near: 0.1, far: 40 }}
       style={{ touchAction: "pan-y" }}
     >
       {/* opaque on purpose: a see-through canvas shows the page behind it, which is near black on the dark theme */}
       <color attach="background" args={[BACKDROP]} />
       <Studio />
       {/* bounce off the floor, weak fill from the right, faint rim from behind */}
-      <hemisphereLight args={["#000000", "#f6f7ff", 1.5]} />
-      <directionalLight position={[6, 2.5, 6]} color="#e6eeff" intensity={1.2} />
+      <hemisphereLight args={["#fff1de", "#ffdac0", 1.32]} />
+      <directionalLight position={[6, 2.5, 6]} color="#e6eeff" intensity={0.85} />
       <directionalLight position={[4, 1, -7]} intensity={1.45} />
       <directionalLight
         position={[-4, 9, 7.5]}
         color="#fff6ec"
-        intensity={3.9}
+        intensity={3.45}
         castShadow={!lowPower}
         shadow-mapSize={[1024, 1024]}
         shadow-radius={8}
@@ -156,6 +156,7 @@ export default function Scene({ mood, pointer, drag, still, active, lowPower }: 
       >
         <orthographicCamera attach="shadow-camera" args={[-4, 4, 5, -4, 1, 22]} />
       </directionalLight>
+      <Ink lowPower={lowPower} />
       <CameraRig mood={mood} still={still} />
       <Stage mood={mood} pointer={pointer} drag={drag} still={still} />
     </Canvas>

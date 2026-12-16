@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /**
- * Tools for the vinyl-toy look: colours that survive tone mapping, matte materials with a fine
+ * Tools for the vinyl-toy look: studio colours, matte materials with a fine
  * grain, and soft shapes sculpted from distance functions.
  */
 
@@ -10,42 +10,12 @@ type Sdf = (x: number, y: number, z: number) => number;
 
 export const { clamp, lerp, smoothstep, degToRad, radToDeg } = THREE.MathUtils;
 
-/** Scene.tsx lights the figure to these numbers, and `paint` balances colours against them. */
-export const LIGHT = {
-  /** Paints are mixed for an exposure of 1, so less than that darkens the figure. */
-  exposure: 0.85,
-  /** How bright a white surface facing the key light gets. */
-  white: 2.9,
-  /** Light that bounces off a surface whatever its colour. */
-  glare: 0.016,
-};
+/** Linear lighting, shared by the character and props so their painted colours match. */
+const WHITE = 2.9;
 
-// ── colour ─────────────────────────────────────────────────────────────
-
-const ACES_IN = new THREE.Matrix3(0.59719, 0.35458, 0.04823, 0.076, 0.90834, 0.01566, 0.0284, 0.13383, 0.83777).invert();
-const ACES_OUT = new THREE.Matrix3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert();
-
-/**
- * ACES tone mapping bleaches and shifts colours. This runs it backwards, so a surface facing the
- * key light shows the given colour on screen.
- */
 export function paint(color: string) {
-  const c = new THREE.Color(color);
-  const v = new THREE.Vector3(c.r, c.g, c.b).applyMatrix3(ACES_OUT);
-  const curve = (y: number) => {
-    const a = y * 0.983729 - 1;
-    const b = y * 0.432951 - 0.0245786;
-    const k = y * 0.238081 + 0.000090537;
-    return (-b - Math.sqrt(b * b - 4 * a * k)) / (2 * a);
-  };
-  v.set(curve(v.x), curve(v.y), curve(v.z))
-    .applyMatrix3(ACES_IN)
-    .multiplyScalar(0.6);
-  const channel = (x: number) => clamp((x - LIGHT.glare) / LIGHT.white, 0.002, 0.96);
-  return new THREE.Color().setRGB(channel(v.x), channel(v.y), channel(v.z));
+  return new THREE.Color(color).multiplyScalar(1 / WHITE);
 }
-
-// ── material ───────────────────────────────────────────────────────────
 
 const GRAIN_SCALE = 1.6;
 let grainMap: THREE.CanvasTexture | undefined;

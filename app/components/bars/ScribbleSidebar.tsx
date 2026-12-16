@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { animate, motion, motionValue, useReducedMotion, type AnimationPlaybackControls, type MotionValue } from "framer-motion";
+import { animate, motion, motionValue, type AnimationPlaybackControls, type MotionValue } from "framer-motion";
 import { Award, Briefcase, FolderKanban, Home, Mail, MessageCircle, User } from "lucide-react";
+import { useReducedMotion } from "../motion/useReducedMotion";
 import ThemeToggle from "../ThemeToggle";
 import { buildScribble, type Box, type Scribble } from "./scribble";
 
@@ -20,7 +21,7 @@ type Stroke = { t: MotionValue<number>; h: MotionValue<number>; anims: Animation
 const EASE = [0.65, 0, 0.35, 1] as const;
 
 export default function ScribbleSidebar({ onChatClick }: { onChatClick: () => void }) {
-  const reduce = !!useReducedMotion();
+  const reduce = useReducedMotion();
   const [active, setActive] = useState(0);
   const [hovered, setHovered] = useState(-1);
   const [expanded, setExpanded] = useState(false);

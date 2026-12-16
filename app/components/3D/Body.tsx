@@ -12,11 +12,11 @@ export const HEAD_Y = 2.92;
 
 const CLOTH = { roughness: 0.9, specularIntensity: 0.25, grain: 0.24 };
 const LEATHER = { roughness: 0.6, specularIntensity: 0.3 };
-const jacket = () => cachedMaterial("jacket", () => vinyl("#233A6E", CLOTH));
-const trim = () => cachedMaterial("trim", () => vinyl("#1E325F", CLOTH));
+const jacket = () => cachedMaterial("jacket", () => vinyl("#405782", CLOTH));
+const trim = () => cachedMaterial("trim", () => vinyl("#32466d", CLOTH));
 const tape = () => cachedMaterial("tape", () => vinyl("#141C38", CLOTH));
-const pants = () => cachedMaterial("pants", () => vinyl("#1C1C1C", CLOTH));
-const shoe = () => cachedMaterial("shoe", () => vinyl("#3A2E28", LEATHER));
+const pants = () => cachedMaterial("pants", () => vinyl("#303033", CLOTH));
+const shoe = () => cachedMaterial("shoe", () => vinyl("#403936", LEATHER));
 const sole = () => cachedMaterial("sole", () => vinyl("#2A211D", LEATHER));
 const metal = () => cachedMaterial("metal", () => vinyl("#6A6D74", { roughness: 0.38, metalness: 0.75, grain: 0.02 }));
 
@@ -57,7 +57,7 @@ function front(x: number, y: number) {
 }
 
 const COLLAR = { bottom: 1.78, top: 2.1 };
-const collarRadius = (y: number) => 0.49 + 0.05 * (1 - smoothstep(y, COLLAR.bottom, COLLAR.top));
+const collarRadius = (y: number) => 0.408 + 0.06 * (1 - smoothstep(y, COLLAR.bottom, COLLAR.top));
 const collarWall = (y: number) => 0.055 * (1 + 0.25 * Math.sin(clamp((y - COLLAR.bottom) / (COLLAR.top - COLLAR.bottom), 0, 1) * Math.PI));
 
 /** Stand-up collar with a small V at the zip. */
@@ -135,7 +135,7 @@ export function Torso() {
       <Solid geo={cached("hem", () => band(profile(TORSO, HEM) + 0.035, 0.3, 0.13, 0.05))} material={trim()} position={[0, HEM - 0.045, 0]} scale={[1, 1, DEPTH + 0.02]} />
       <Solid geo={grained("neck", () => new THREE.CylinderGeometry(0.3, 0.34, 0.6, 28))} material={skinMaterial()} position={[0, 1.9, 0]} />
       {/* the dark inside of the collar, under the chin */}
-      <Part geo={cached("collar-shade", () => new THREE.CylinderGeometry(0.47, 0.49, 0.16, 40))} color="#0b0908" glow position={[0, 1.9, 0]} />
+      <Part geo={cached("collar-shade", () => new THREE.CylinderGeometry(0.405, 0.44, 0.16, 40))} color="#0b0908" glow position={[0, 1.9, 0]} />
       {/* the seat of his trousers */}
       <Solid geo={grained("ball", ball)} material={pants()} position={[0, 0.9, 0]} scale={[0.5, 0.2, 0.38]} />
 
@@ -173,9 +173,9 @@ const handGeometry = () =>
     sculpt(
       (x, y, z) => {
         const palm = ellipsoid(x, y, z, [0, -0.08, -0.01], [0.1, 0.16, 0.13]);
-        const fingers = ellipsoid(x, y, z, [0, -0.22, -0.035], [0.08, 0.17, 0.108]);
-        const thumb = segment(x, y, z, [0, -0.03, 0.08], [0, -0.19, 0.22]) - 0.054; // a capsule, 40 degrees forward
-        return smin(smin(palm, fingers, 0.08), thumb, 0.014);
+        const fingers = ellipsoid(x, y, z, [0, -0.22, -0.035], [0.083, 0.154, 0.112]);
+        const thumb = segment(x, y, z, [0, -0.03, 0.08], [0, -0.205, 0.166]) - 0.06; // a capsule, 40 degrees forward
+        return smin(smin(palm, fingers, 0.08), thumb, 0.039);
       },
       [-0.2, -0.46, -0.2],
       [0.2, 0.14, 0.32],
@@ -188,7 +188,7 @@ function Hand({ at, toward, side, twist }: { at: V3; toward: V3; side: 1 | -1; t
   const q = new THREE.Quaternion()
     .setFromUnitVectors(DOWN, new THREE.Vector3(...toward).normalize())
     .multiply(new THREE.Quaternion().setFromAxisAngle(DOWN, (Math.PI / 2) * side + twist));
-  return <Solid geo={handGeometry()} material={skinMaterial()} position={at} quaternion={q} scale={1.18} />;
+  return <Solid geo={handGeometry()} material={skinMaterial()} position={at} quaternion={q} scale={1.03} />;
 }
 
 /**
@@ -234,8 +234,8 @@ export function Arm({
         <Solid geo={sleeve} material={jacket()} />
         {/* folded cuff, with the dark inside of the sleeve showing */}
         <group position={along(-0.09)} quaternion={new THREE.Quaternion().setFromUnitVectors(UP, forearm)}>
-          <Solid geo={cached("cuff", () => band(0.267, 0.1, 0.15, 0.045))} material={trim()} />
-          <Solid geo={cached("cuff-inside", () => band(0.235, 0.02, 0.1, 0.04))} material={tape()} position={[0, 0.085, 0]} />
+          <Solid geo={cached("cuff", () => band(0.225, 0.1, 0.138, 0.03))} material={trim()} />
+          <Solid geo={cached("cuff-inside", () => band(0.198, 0.02, 0.08, 0.03))} material={tape()} position={[0, 0.085, 0]} />
         </group>
         <Hand at={along(0.07)} toward={reach ? flip(reach) : [forearm.x, forearm.y, forearm.z]} side={side} twist={twist * side} />
         {children}
@@ -287,8 +287,8 @@ export function Leg({ side, knee, ankle, toe = [0, 0, 1], rise = 0 }: { side: 1 
     tube(key, [hip, k, a], {
       width: (t) => {
         const end = clamp((Math.min(t, 1 - t) * total) / 0.05, 0, 1); // rounded hem
-        const folds = 0.016 * Math.sin(t * total * 34) * smoothstep(t, 0.4, 0.8); // gathers above the shoe
-        return (lerp(0.262, 0.255, t) + folds) * Math.sqrt(1 - (1 - end) ** 2);
+        const folds = 0.009 * Math.sin(t * total * 26) * smoothstep(t, 0.4, 0.8); // gathers above the shoe
+        return (lerp(0.267, 0.222, t) + folds) * Math.sqrt(1 - (1 - end) ** 2);
       },
       segments: 48,
       radial: 24,

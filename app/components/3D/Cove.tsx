@@ -6,16 +6,16 @@ import { cached, cachedMaterial, drawn } from "./kit";
 
 /** The studio: a light grey infinity cove with a soft grid, and the contact shadows on its floor. */
 
-export const BACKDROP = "#E9E9E9";
-const GRID = "#D3D3D3";
+export const BACKDROP = "#F1EFE9";
+const GRID = "#C9C5BE";
 
 /** Size of a grid square. */
-const CELL = 0.6;
+const CELL = 0.44;
 
 /** Floor, a wide curve and a back wall in one sheet. The texture runs along it, so the grid never breaks at the curve. */
 const coveGeometry = () =>
   cached("cove", () => {
-    const [front, wall, curve, top, width, steps] = [34, 6, 4.5, 26, 100, 32];
+    const [front, wall, curve, top, width, steps] = [34, 3.25, 1.5, 26, 100, 32];
     const line: [y: number, z: number][] = [[0, front], [0, -wall]];
     for (let i = 1; i <= steps; i++) {
       const a = (i / steps) * (Math.PI / 2);
@@ -31,38 +31,54 @@ const coveGeometry = () =>
       if (i) along += Math.hypot(y - line[i - 1][0], z - line[i - 1][1]);
       [-width / 2, width / 2].forEach((x, j) => {
         p.setXYZ(i * 2 + j, x, y, z);
-        uv.setXY(i * 2 + j, x / CELL + 0.5, along / CELL + 0.5);
+        uv.setXY(i * 2 + j, x, along);
       });
     });
     return g;
   });
 
-/** One grid square, with its lines crossing in the middle. */
-function grid() {
-  const t = drawn("cove-grid", 256, (ctx, s) => {
-    ctx.fillStyle = BACKDROP;
-    ctx.fillRect(0, 0, s, s);
-    const half = s * 0.036;
-    for (const across of [true, false]) {
-      const [a, b] = [s / 2 - half, s / 2 + half];
-      const g = across ? ctx.createLinearGradient(0, a, 0, b) : ctx.createLinearGradient(a, 0, b, 0);
-      g.addColorStop(0, `${GRID}00`);
-      g.addColorStop(0.35, GRID);
-      g.addColorStop(0.65, GRID);
-      g.addColorStop(1, `${GRID}00`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, s, s);
-    }
-  });
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 16;
-  return t;
-}
+/** The room floor follows the diagonal tiles. Fade the two grids together on the bend. */
+const coveMaterial = (diagonal: boolean) => cachedMaterial("cove:" + diagonal, () =>
+  new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: {
+      paper: { value: new THREE.Color(BACKDROP) },
+      grid: { value: new THREE.Color(GRID) },
+      diagonal: { value: diagonal },
+      cell: { value: CELL },
+    },
+    vertexShader: `
+      varying vec2 sheet;
+      void main() {
+        sheet = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 sheet;
+      uniform vec3 paper, grid;
+      uniform bool diagonal;
+      uniform float cell;
+      float lines(vec2 p) {
+        vec2 footprint = max(fwidth(p), vec2(.001));
+        vec2 d = abs(fract(p + .5) - .5);
+        vec2 stroke = (1. - smoothstep(vec2(0.), footprint * .75 + .007, d))
+                    * min(vec2(1.), .024 / footprint);
+        return max(stroke.x, stroke.y);
+      }
+      void main() {
+        float bend = smoothstep(3.25, 5.6, sheet.y);
+        vec2 tile = vec2(sheet.x + sheet.y, sheet.x - sheet.y) * .7071;
+        float line = mix(lines(tile / cell), lines(sheet / cell), diagonal ? bend : 1.);
+        gl_FragColor = vec4(mix(paper * (1. - .065 * bend), grid, line), 1.);
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+);
 
-// Unlit and left out of tone mapping, so the grey on screen is exactly BACKDROP.
-const coveMaterial = () => cachedMaterial("cove", () => new THREE.MeshBasicMaterial({ map: grid(), side: THREE.DoubleSide, toneMapped: false }));
-
-export const Cove = (props: Omit<ThreeElements["mesh"], "args">) => <mesh geometry={coveGeometry()} material={coveMaterial()} {...props} />;
+export const Cove = ({ diagonal, ...props }: Omit<ThreeElements["mesh"], "args"> & { diagonal: boolean }) =>
+  <mesh geometry={coveGeometry()} material={coveMaterial(diagonal)} {...props} />;
 
 /** A blurred shadow in the shape that `draw` fills, on a square `size` wide, flat on the ground. */
 function GroundShadow({ name, size, blur, opacity, y, draw }: { name: string; size: number; blur: number; opacity: number; y: number; draw: (ctx: CanvasRenderingContext2D) => void }) {
@@ -101,5 +117,5 @@ export const FeetShadow = () => (
 
 /** Contact shadow under the slab that a room stands on. */
 export const RoomShadow = () => (
-  <GroundShadow name="room" size={7} blur={0.6} opacity={0.35} y={-0.342} draw={(ctx) => ctx.fillRect(-2.05, -2.05, 4.1, 4.1)} />
+  <GroundShadow name="room" size={7} blur={0.6} opacity={0.35} y={-0.274} draw={(ctx) => ctx.fillRect(-2.05, -2.05, 4.1, 4.1)} />
 );

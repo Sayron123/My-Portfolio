@@ -13,8 +13,8 @@ import { bentSolid, clamp, degToRad, ellipsoid, grain, lerp, paint, profile, rad
  * chunky clumps modelled on it.
  */
 
-const SKIN = "#F2C9A5";
-const HAIR = "#1A1A1A";
+const SKIN = "#ffd6bc";
+const HAIR = "#313134";
 const HEADSET = "#3a3f52";
 const HEADSET_DARK = "#26272f";
 
@@ -23,7 +23,7 @@ const SKIN_LOOK = { roughness: 0.6, sheen: 0.2, sheenRoughness: 0.6, sheenColor:
 export const skinMaterial = () => cachedMaterial("skin", () => vinyl(SKIN, SKIN_LOOK));
 /** Matte. Scene.tsx hands it the studio reflections, because three only obeys `envMapIntensity` on a material's own map. */
 export const hairMaterial = () =>
-  cachedMaterial("hair", () => vinyl(HAIR, { roughness: 0.7, clearcoat: 0, specularIntensity: 0.6, envMapIntensity: 0.3, grain: 0.03, side: THREE.DoubleSide, shadowSide: THREE.BackSide })) as THREE.MeshPhysicalMaterial;
+  cachedMaterial("hair", () => vinyl(HAIR, { roughness: 0.58, clearcoat: 0, specularIntensity: 0.55, envMapIntensity: 0.76, grain: 0.03, side: THREE.DoubleSide, shadowSide: THREE.BackSide })) as THREE.MeshPhysicalMaterial;
 
 // ── skull ──────────────────────────────────────────────────────────────
 
@@ -32,7 +32,7 @@ const SKULL: V3 = [0, 0.06, -0.02];
 const scalpShape = (x: number, y: number, z: number) =>
   smin(ellipsoid(x, y, z, SKULL, [1.07, 0.93, 0.99]), ellipsoid(x, y, z, [0, -0.38, 0.12], [1.0, 0.6, 0.86]), 0.35);
 
-const EAR = { at: [1.1, -0.2, -0.04], r: [0.15, 0.27, 0.19] };
+const EAR = { at: [1.055, -0.29, 0.005], r: [0.167, 0.26, 0.19] };
 
 function earShape(x: number, y: number, z: number) {
   const { at, r } = EAR;
@@ -85,33 +85,31 @@ const headGeometry = () =>
 
 export type Eyes = "open" | "closed";
 
-const EYE = { x: 0.42, y: -0.2, w: 0.195, h: 0.244 };
+const EYE = { x: 0.46, y: -0.23, w: 0.302, h: 0.225 };
 
-/** An open eye: an upright oval with no white, 1 wide and 1 high either way. `side` is -1 for his right. */
-function openEye(ctx: CanvasRenderingContext2D, side: number, lash: string) {
-  // the lower half turns down, away from the light, so its paint is mixed brighter to look right
-  const shade = ctx.createLinearGradient(0, 0.8, 0, -1);
-  shade.addColorStop(0, paint("#262626").getStyle());
-  shade.addColorStop(1, paint("#4A4A4A").multiplyScalar(1.95).getStyle());
+/** Local coordinates point out from the nose and up, mirrored for the other eye. */
+function openEye(ctx: CanvasRenderingContext2D, lash: string) {
+  const lid = new Path2D("M -1 .42 Q -.88 1.28 1.14 .93 Q .83 -1 .03 -1 Q -.95 -1 -1 .42 Z");
+  ctx.save();
+  ctx.clip(lid);
+  ctx.fillStyle = paint("#fffaf6").getStyle();
+  ctx.fillRect(-1, -1, 2.2, 2.2);
+  const shade = ctx.createLinearGradient(0, .7, 0, -1);
+  shade.addColorStop(0, paint("#231e1d").getStyle());
+  shade.addColorStop(.6, paint("#322d2c").getStyle());
+  shade.addColorStop(1, paint("#554b49").getStyle());
   ctx.fillStyle = shade;
   ctx.beginPath();
-  ctx.arc(0, 0, 1, 0, Math.PI * 2);
+  ctx.ellipse(-.11, -.04, .65, .97, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = lash;
+  ctx.lineWidth = .055;
+  ctx.stroke();
+  ctx.restore();
 
-  // a tiny soft highlight, in the viewer's upper left of both eyes
-  const x = -0.36 * side;
-  const light = ctx.createRadialGradient(x, 0.4, 0, x, 0.4, 0.17);
-  light.addColorStop(0, "rgba(255,255,255,0.5)");
-  light.addColorStop(0.4, "rgba(255,255,255,0.35)");
-  light.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = light;
-  ctx.fillRect(x - 0.2, 0.2, 0.4, 0.4);
-
-  // thick upper lash line over the top 15%, with a flick at the outer corner
   ctx.fillStyle = lash;
-  ctx.fill(
-    new Path2D("M -.93 .36 C -.98 .78 -.58 1.08 0 1.08 C .5 1.08 .84 .86 1.02 .6 C 1.12 .58 1.2 .6 1.3 .66 C 1.26 .42 1.14 .26 .97 .2 C .92 .46 .72 .66 .4 .7 C 0 .74 -.6 .72 -.93 .36 Z"),
-  );
+  ctx.fill(new Path2D("M -1.04 .36 C -.94 1.38 .58 1.42 1.24 1.02 Q 1.14 .38 .84 -.05 L .91 .69 Q -.3 1.02 -1.04 .36"));
+  ctx.fill(new Path2D("M -1.12 .48 Q -.91 .95 -.34 .99 L -.76 .58 Z"));
 }
 
 function faceTexture(eyes: Eyes) {
@@ -128,7 +126,7 @@ function faceTexture(eyes: Eyes) {
       ctx.scale(side, 1); // x now points away from the nose
 
       const blush = ctx.createRadialGradient(0.62, -0.46, 0, 0.62, -0.46, 0.22);
-      blush.addColorStop(0, "rgba(226,110,84,0.1)");
+      blush.addColorStop(0, "rgba(226,110,84,0.22)");
       blush.addColorStop(1, "rgba(226,110,84,0)");
       ctx.fillStyle = blush;
       ctx.fillRect(0.3, -0.75, 0.65, 0.6);
@@ -136,17 +134,17 @@ function faceTexture(eyes: Eyes) {
       ctx.save();
       ctx.translate(EYE.x, EYE.y);
       ctx.scale(EYE.w, EYE.h);
-      if (eyes === "open") openEye(ctx, side, lash);
+      if (eyes === "open") openEye(ctx, lash);
       else {
         ctx.fillStyle = lash;
-        ctx.fill(new Path2D("M -1.05 .02 C -.6 -.5 .5 -.55 1.1 .02 L 1.42 .1 C 1.2 -.14 1.1 -.2 1 -.28 C .4 -.78 -.6 -.72 -1.05 .02 Z"));
+        ctx.fill(new Path2D("M -.86 .05 Q .1 -.35 .92 .12 Q .73 -.37 .04 -.36 Q -.66 -.36 -.86 .05"));
       }
       ctx.restore();
 
       ctx.save();
-      ctx.translate(0.43, 0.19); // just under the fringe
+      ctx.translate(0.416, 0.15); // just under the fringe
       ctx.rotate(degToRad(6)); // the inner end sits lower
-      ctx.scale(1, 0.6);
+      ctx.scale(0.91, 0.82);
       ctx.fillStyle = paint("#2A2A2A").getStyle();
       ctx.fill(new Path2D("M -.135 -.005 C -.135 .03 -.105 .045 -.054 .05 C 0 .055 .088 .05 .135 .0025 C .101 -.0225 .027 -.0375 -.054 -.0475 C -.105 -.0525 -.135 -.0375 -.135 -.005 Z"));
       ctx.restore();
@@ -155,12 +153,12 @@ function faceTexture(eyes: Eyes) {
 
     ctx.strokeStyle = paint("#54302A").getStyle();
     ctx.lineWidth = 0.02;
-    ctx.stroke(new Path2D("M -.115 -.548 C -.104 -.625 -.014 -.625 0 -.56 C .014 -.625 .104 -.625 .115 -.548"));
+    ctx.stroke(new Path2D("M -.16 -.575 Q -.1 -.644 0 -.585 Q .1 -.644 .16 -.575"));
 
     // the mole under his right eye
     ctx.fillStyle = paint("#4A2C22").getStyle();
     ctx.beginPath();
-    ctx.arc(-0.56, -0.5, 0.017, 0, Math.PI * 2);
+    ctx.arc(-0.72, -0.49, 0.021, 0, Math.PI * 2);
     ctx.fill();
   });
   texture.channel = 1;
@@ -255,14 +253,14 @@ function clump({ from, to, w, lift, flick, bow = 0, blunt = 2.8 }: Clump) {
       const raise = seat + lift * Math.sin(Math.min(1, t * 1.5 + 0.12) * Math.PI * 0.5) * (1 - 0.35 * t * t) + flick * smoothstep(t, 0.6, 1);
       return { center: onScalp(out, raise + fullness(out)), out };
     },
-    width: (t) => w * smoothstep(t, -0.004, 0.05) * Math.min(1, 0.4 + t * 1.1) * Math.sqrt(1 - Math.pow(t, blunt)), // a soft round tip
-    flat: 0.5,
-    groove: 0.045,
+    width: (t) => w * smoothstep(t, -0.004, 0.05) * Math.min(1, 0.4 + t * 1.1) * Math.pow(1 - Math.pow(t, blunt), 0.83),
+    flat: 0.45,
+    groove: 0.019,
     tipDetail: 1.8,
   });
 }
 
-const CROWN: Angle = [180, 80]; // the whorl, a little behind the top
+const CROWN: Angle = [135, 77]; // the whorl, a little behind the top
 
 /** A root near the whorl. `up` 90 is right on it. */
 function rooted(around: number, up: number): Angle {
@@ -271,7 +269,7 @@ function rooted(around: number, up: number): Angle {
 }
 
 /** How far down the solid mass grows at each angle around the head. The clumps hang past it and hide its edge. */
-const HAIRLINE: [number, number][] = [[0, 32], [45, 28], [62, 16], [80, 25], [104, 24], [122, -8], [138, -54], [155, -68], [180, -68]];
+const HAIRLINE: [number, number][] = [[0, 24], [45, 22], [62, 9], [80, 6], [104, 5], [122, -8], [138, -54], [155, -68], [180, -68]];
 
 /** Degrees above the hairline in that direction, and above the horizon. */
 function heights(dir: THREE.Vector3) {
@@ -329,39 +327,32 @@ function clumps(): Clump[] {
     { from: rooted(106 * s, 78), to: [107 * s, 5], w: 0.27, lift: 0.12, flick: 0.02 },
   ]);
 
-  // shorter locks that break up the dome
-  const crown: Clump[] = [
-    { from: rooted(-64, 88), to: [-70, 29], w: 0.28, lift: 0.17, flick: 0.08, bow: -0.05 },
-    { from: rooted(64, 88), to: [72, 31], w: 0.28, lift: 0.17, flick: 0.08, bow: 0.05 },
-    { from: rooted(112, 88), to: [110, 27], w: 0.28, lift: 0.17, flick: 0.08, bow: 0.03 },
-    { from: rooted(248, 88), to: [250, 29], w: 0.28, lift: 0.17, flick: 0.08, bow: -0.03 },
-    { from: rooted(-20, 88), to: [-48, 33], w: 0.24, lift: 0.21, flick: 0.03, bow: 0.02 },
-    { from: rooted(48, 88), to: [34, 35], w: 0.23, lift: 0.2, flick: 0.04, bow: 0.08 },
-  ];
-
-  // fringe: seven thick clumps with uneven tips, over a shorter row that closes the gaps
-  const under = [-50, -35, -15, 8, 30, 50].map(
-    (a, i): Clump => ({ from: rooted(a * 0.8, 40), to: [a, [9, 11, 13, 11, 13, 10][i]], w: 0.26, lift: 0.1, flick: 0.01, blunt: 2.8 }),
-  );
+  // A side part, with long swept points across the forehead and a short temple lock.
   const fringe: Clump[] = [
-    { from: rooted(-54, 85), to: [-59, -1], w: 0.27, lift: 0.14, flick: 0.02, bow: -0.04 },
-    { from: rooted(48, 85), to: [60, 1], w: 0.28, lift: 0.14, flick: 0.02, bow: 0.04 },
-    { from: rooted(36, 85), to: [42, 8], w: 0.27, lift: 0.18, flick: 0.04, bow: 0.1 },
-    { from: rooted(-30, 85), to: [-49, 4], w: 0.31, lift: 0.17, flick: 0.03, bow: -0.01 },
-    { from: rooted(26, 85), to: [17, 6], w: 0.31, lift: 0.18, flick: 0.03, bow: 0.12 },
-    { from: rooted(-6, 85), to: [-29, 6], w: 0.32, lift: 0.2, flick: 0.04, bow: 0.07 },
-    { from: rooted(14, 85), to: [-8, -2], w: 0.3, lift: 0.22, flick: 0.03, bow: 0.12 },
+    { from: rooted(-60, 84), to: [-66, -4], w: 0.31, lift: 0.14, flick: 0.02, bow: -0.04 },
+    { from: rooted(50, 87), to: [58, -2], w: 0.34, lift: 0.14, flick: 0.01, bow: 0.1 },
+    { from: [26, 69], to: [37, 4], w: 0.27, lift: 0.17, flick: 0.01, bow: 0.06 },
+    { from: [18, 64], to: [8, 6], w: 0.27, lift: 0.15, flick: 0.01, bow: 0.08 },
+    { from: [-6, 74], to: [-48, 1], w: 0.32, lift: 0.15, flick: 0.02, bow: -0.1 },
+    { from: [6, 71], to: [-34, 5], w: 0.31, lift: 0.18, flick: 0.02, bow: -0.025 },
+    { from: [18, 70], to: [-20, 7], w: 0.27, lift: 0.18, flick: 0.01, bow: 0.045 },
+    { from: [24, 74], to: [-8, 1], w: 0.31, lift: 0.21, flick: 0.03, bow: 0.13 },
   ];
-
-  return [...back, ...sides, ...crown, ...under, ...fringe.map((c) => ({ ...c, blunt: 3 }))];
+  const crown: Clump[] = [
+    { from: rooted(-64, 87), to: [-78, 19], w: 0.25, lift: 0.15, flick: 0.13, bow: -0.05 },
+    { from: rooted(64, 88), to: [80, 17], w: 0.28, lift: 0.16, flick: 0.11, bow: 0.05 },
+    { from: rooted(112, 88), to: [110, 24], w: 0.28, lift: 0.16, flick: 0.09, bow: 0.03 },
+    { from: rooted(-90, 82), to: [-89, 44], w: 0.275, lift: 0.17, flick: 0.305, bow: -0.03 },
+  ];
+  return [...back, ...sides, ...crown, ...fringe];
 }
 
 /** One of the two small curved strands that stand up on the very top. Points are in strand heights. */
 function strand(points: V3[], w: number) {
-  const top = onScalp(direction([0, 87]), 0.34);
-  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p).multiplyScalar(0.2).add(top)));
+  const top = onScalp(direction([122, 75]), 0.285);
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p).multiplyScalar(0.235).add(top)));
   const out = new THREE.Vector3(0, 0, 1);
-  return bentSolid({ frame: (t) => ({ center: curve.getPointAt(t), out }), width: (t) => w * Math.sqrt(clamp(t * 12, 0, 1)) * Math.pow(1 - t ** 2.4, 0.55), flat: 0.8, tipDetail: 1.6 });
+  return bentSolid({ frame: (t) => ({ center: curve.getPointAt(t), out }), width: (t) => w * Math.sqrt(clamp(t * 12, 0, 1)) * Math.pow(1 - t ** 2.4, 0.92), flat: 0.8, tipDetail: 1.6 });
 }
 
 const hairGeometry = () => cached("hair", () => mergeGeometries([hairCap(), ...clumps().map(clump)]));
@@ -369,9 +360,9 @@ const hairGeometry = () => cached("hair", () => mergeGeometries([hairCap(), ...c
 const strandsGeometry = () =>
   cached("strands", () =>
     mergeGeometries([
-      strand([[-0.1, -0.35, 0.1], [-0.18, 0.5, 0.15], [-0.45, 1.05, 0.2], [-1, 1.25, 0.28]], 0.046),
+      strand([[-0.1, -0.35, 0.1], [-0.18, 0.5, 0.15], [-0.45, 1.05, 0.2], [-1.16, 1.19, 0.28]], 0.062),
       // shorter, and curving the other way
-      strand([[0.2, -0.35, -0.15], [0.3, 0.35, -0.2], [0.6, 0.75, -0.3], [1.05, 0.85, -0.42]], 0.04),
+      strand([[0.2, -0.35, -0.15], [0.3, 0.35, -0.2], [0.6, 0.75, -0.3], [1.28, 0.82, -0.42]], 0.054),
     ]),
   );
 
@@ -380,16 +371,16 @@ const strandsGeometry = () =>
 function Headset() {
   return (
     <group>
-      <Part geo={ring(1.36, 0.07, Math.PI)} color={HEADSET} position={[0, -0.06, 0]} scale={[1, 1.17, 2]} />
+      <Part geo={ring(1.325, 0.073, Math.PI)} color={HEADSET} position={[0, -0.06, 0]} scale={[1, 1.075, 2.25]} />
       {([-1, 1] as const).map((s) => (
-        <group key={s} position={[1.3 * s, -0.2, 0]}>
-          <Part geo={ball()} color={HEADSET_DARK} scale={[0.17, 0.36, 0.35]} />
+        <group key={s} position={[1.217 * s, -0.25, 0]}>
+          <Part geo={ball()} color={HEADSET_DARK} scale={[0.19, 0.39, 0.375]} />
           <Part geo={ball()} color={HEADSET} scale={[0.15, 0.31, 0.3]} position={[0.11 * s, 0, 0]} />
           <Part geo={ring(0.17, 0.014)} color={HEADSET_DARK} position={[0.25 * s, 0, 0]} rotation={[0, Math.PI / 2, 0]} />
         </group>
       ))}
-      <Part geo={tube("mic", [[1.32, -0.45, 0.12], [1.28, -0.72, 0.42], [0.98, -0.8, 0.84], [0.55, -0.76, 1.08]], { width: () => 0.028 })} color={HEADSET_DARK} />
-      <Part geo={ball()} color={HEADSET_DARK} scale={[0.12, 0.07, 0.07]} position={[0.48, -0.75, 1.1]} rotation={[0, 0.4, 0]} />
+      <Part geo={tube("mic", [[1.22, -0.45, 0.12], [1.2, -0.68, 0.42], [0.98, -0.726, 0.84], [0.55, -0.67, 1.08]], { width: () => 0.028 })} color={HEADSET_DARK} />
+      <Part geo={ball()} color={HEADSET_DARK} scale={[0.12, 0.07, 0.07]} position={[0.48, -0.67, 1.1]} rotation={[0, 0.4, 0]} />
     </group>
   );
 }
@@ -401,8 +392,8 @@ export function Head({ eyes = "open", headset = false }: { eyes?: Eyes; headset?
     <group>
       <Skull eyes={eyes} />
       <Solid geo={hairGeometry()} material={hairMaterial()} />
-      {/* the headset band presses the loose strands flat */}
-      {headset ? <Headset /> : <Solid geo={strandsGeometry()} material={hairMaterial()} />}
+      <Solid geo={strandsGeometry()} material={hairMaterial()} />
+      {headset && <Headset />}
     </group>
   );
 }
