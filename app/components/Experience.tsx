@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import SectionTitle from "./motion/SectionTitle";
+import { RESUME_URL } from "@/app/data/links";
 
 const experience = [
   {
@@ -21,7 +22,7 @@ export default function Experience() {
     <section id="experience">
       <div className="section-head">
         <SectionTitle>Experience</SectionTitle>
-        <a className="text-link" href="/resume/Pabilando_Resume.pdf" target="_blank" rel="noopener noreferrer">
+        <a className="text-link" href={RESUME_URL} target="_blank" rel="noopener noreferrer">
           Résumé <ArrowUpRight size={17} />
         </a>
       </div>
