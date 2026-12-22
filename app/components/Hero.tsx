@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import { LinkedInIcon } from "./LinkedIn/LinkedInIcon";
 import Chibi3D from "./3D/Chibi3D";
+import { RESUME_URL } from "@/app/data/links";
 
 export default function Hero() {
   return (
@@ -31,7 +32,7 @@ export default function Hero() {
         </p>
         <div className="intro-actions">
           <a className="btn primary" href="#projects">View projects <ArrowDown size={17} /></a>
-          <a className="btn secondary" href="/resume/Pabilando_Resume.pdf" target="_blank" rel="noopener noreferrer">
+          <a className="btn secondary" href={RESUME_URL} target="_blank" rel="noopener noreferrer">
             Résumé <ArrowUpRight size={17} />
           </a>
           <div className="socials">
