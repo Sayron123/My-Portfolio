@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Menu, MessageCircle, X } from "lucide-react";
 import ThemeToggle from "../ThemeToggle";
 
@@ -53,12 +54,12 @@ export default function Navigation({ onChatClick }: { onChatClick: () => void })
         }
       }}>
       <div className="sheet header-row">
-        <a className="signature hand" href="#hero" aria-label="Sayron Pabilando, home" onClick={() => setOpen(false)}>
+        <Link className="signature hand" href="/" aria-label="Sayron Pabilando, home" onClick={() => setOpen(false)}>
           Say
           <svg aria-hidden viewBox="0 0 88 56" className="absolute inset-0">
             <path d="M64 9C34 -2 1 19 4 36S40 56 65 46S94 15 68 9Q58 6 44 9" />
           </svg>
-        </a>
+        </Link>
         <div className="nav-tools">
           <ThemeToggle />
           <button className="chat-launch" onClick={() => { setOpen(false); onChatClick(); }} aria-haspopup="dialog">

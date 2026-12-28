@@ -1,33 +1,21 @@
-"use client";
+import type { Metadata } from "next";
+import Workspace from "./desk/Workspace";
 
-import { useState } from "react";
-import { MotionConfig } from "framer-motion";
-import Navigation from "./components/bars/Navigation";
-import ScrollProgress from "./components/motion/ScrollProgress";
-import Hero from "./components/Hero";
-import Projects from "./components/Projects";
-import About from "./components/About";
-import Experience from "./components/Experience";
-import Certifications from "./components/Certifications";
-import Contact from "./components/Contact";
-import Chat from "./components/Chat";
+const title = "Sayron Pabilando — Full-Stack Developer";
+const description = "Explore Sayron’s interactive desk, browse his GitHub projects, and view his résumé and certificates.";
+const image = {
+  url: "/desk/homepage.jpg", width: 1200, height: 630,
+  alt: "Sayron’s 3D desk with his résumé on the monitor and his acoustic guitar on the left",
+};
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  title,
+  description,
+  openGraph: { title, description, type: "website", url: "/", images: [image] },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
+};
 
 export default function Home() {
-  const [isChatOpen, setIsChatOpen] = useState(false);
-  return (
-    <MotionConfig reducedMotion="user">
-      <a className="skip-link" href="#projects">Skip to projects</a>
-      <ScrollProgress />
-      <Navigation onChatClick={() => setIsChatOpen(true)} />
-      <main className="sheet">
-        <Hero />
-        <Projects />
-        <About />
-        <Experience />
-        <Certifications />
-        <Contact />
-      </main>
-      <Chat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
-    </MotionConfig>
-  );
+  return <Workspace />;
 }
