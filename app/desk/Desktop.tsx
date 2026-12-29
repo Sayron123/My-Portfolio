@@ -5,6 +5,7 @@ import { ArrowUpRight, ChevronUp, Copy, Download, Check, ExternalLink, MapPin, M
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import { LinkedInIcon } from "../components/LinkedIn/LinkedInIcon";
 import { resume } from "../data/resume";
+import { RESUME_DOWNLOAD_URL } from "../data/links";
 import { ProjectBrowser } from "./ProjectBrowser";
 import { Certificates } from "./Certificates";
 import { Browser, PortfolioSearch } from "./Search";
@@ -14,7 +15,6 @@ import s from "./screen.module.css";
 export const apps = ["Résumé", "Projects", "GitHub", "Contact"] as const;
 export type App = typeof apps[number] | "Search";
 export type Launch = (app: App, target?: string) => void;
-const pdf = "/resume/Pabilando_Resume.pdf";
 const profile = "https://" + resume.contact.github;
 const linkedin = "https://www.linkedin.com/in/sayron-pabilando-b747793a6";
 
@@ -58,7 +58,7 @@ function Resume({initial, focus}:{initial?:string; focus:()=>void}) {
       <small>Open to work</small>
     </div>
     <div className={s.actions}>
-      <a className={s.primary} href={pdf} download><Download/>Download résumé</a>
+      <a className={s.primary} href={RESUME_DOWNLOAD_URL}><Download/>Download résumé</a>
       <a href={profile} target="_blank" rel="noreferrer"><SiGithub aria-hidden color="currentColor"/>GitHub<ArrowUpRight/></a>
       <a href={"mailto:"+resume.contact.email}><Icon app="Contact"/>Email me</a>
     </div>
