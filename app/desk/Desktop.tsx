@@ -5,7 +5,7 @@ import { ArrowUpRight, ChevronUp, Copy, Download, Check, ExternalLink, MapPin, M
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import { LinkedInIcon } from "../components/LinkedIn/LinkedInIcon";
 import { resume } from "../data/resume";
-import { projects } from "../data/projects";
+import { ProjectBrowser } from "./ProjectBrowser";
 import { Certificates } from "./Certificates";
 import { Browser, PortfolioSearch } from "./Search";
 import { Signature } from "./Signature";
@@ -99,19 +99,6 @@ function Contact() {
   </div>;
 }
 
-function Projects({initial}: {initial?: string}) {
-  return <div className={s.list}>
-    {projects.map(p=>
-      <details key={p.slug} open={p.slug===initial} ref={node=>{
-        if (node && p.slug===initial) node.parentElement!.parentElement!.scrollTop = node.offsetTop;
-      }}>
-        <summary><Image alt="" src={p.image} width={110} height={64} unoptimized/><div><strong>{p.title}</strong><p>{p.description}</p></div><ChevronUp/></summary>
-        <p>{p.details}</p>
-        <div className={s.row}><span>{p.techstack.join(" · ")}</span><a href={p.repoUrl} target="_blank" rel="noreferrer">GitHub <ExternalLink size={17}/></a></div>
-      </details>)}
-  </div>;
-}
-
 type DesktopProps = { screen: RefObject<HTMLDivElement|null>; loaded:boolean; focus:()=>void };
 
 export default function Desktop({screen,loaded,focus}:DesktopProps) {
@@ -122,6 +109,7 @@ export default function Desktop({screen,loaded,focus}:DesktopProps) {
   const [minimized,setMinimized] = useState(false);
   const start = useRef<HTMLDivElement>(null);
   const launch: Launch = (next,value)=>{
+    if (next !== app) setMaximized(next === "Projects");
     setApp(next);
     setTarget(value);
     setMenu(false);
@@ -137,6 +125,12 @@ export default function Desktop({screen,loaded,focus}:DesktopProps) {
     return ()=>document.removeEventListener("pointerdown",dismiss);
   },[menu]);
 
+  const controls = <div className={s.controls}>
+    <button onClick={()=>setMinimized(true)} aria-label="Minimize"><Minus/></button>
+    <button onClick={()=>setMaximized(!maximized)} aria-label={maximized?"Restore size":"Maximize"}>{maximized?<Copy/>:<Square/>}</button>
+    <button onClick={()=>{setMaximized(false);setApp(null);}} aria-label="Close window"><X/></button>
+  </div>;
+
   return <>
     <div className={s.panel} ref={screen}>
     <div className={s.desktop} data-open={!!app && !minimized} onKeyDown={event=>{
@@ -147,19 +141,18 @@ export default function Desktop({screen,loaded,focus}:DesktopProps) {
       {apps.map(name=><button key={name} aria-label={name} onClick={()=>launch(name)}><Icon app={name}/>{name}</button>)}
     </div>
     {app && <div className={s.window} key={app} data-maximized={maximized} hidden={minimized} onClick={focus}>
-      <div className={s.title}>
-        <Icon app={app}/> {app}
-        <button onClick={()=>setMinimized(true)} aria-label="Minimize"><Minus/></button>
-        <button onClick={()=>setMaximized(!maximized)} aria-label={maximized?"Restore size":"Maximize"}>{maximized?<Copy/>:<Square/>}</button>
-        <button onClick={()=>{setMaximized(false);setApp(null);}} aria-label="Close window"><X/></button>
-      </div>
-      <div key={target} className={s.content}>
-        {app==="Résumé" && <Resume initial={target} focus={focus}/>}
-        {app==="Projects" && <Projects initial={target}/>}
-        {app==="GitHub" && <Browser/>}
-        {app==="Contact" && <Contact/>}
-        {app==="Search" && <PortfolioSearch launch={launch}/>}
-      </div>
+      {app==="Projects" ? <ProjectBrowser key={target} initial={target} controls={controls}/> : <>
+        <div className={s.title}>
+          <Icon app={app}/> {app}
+          {controls}
+        </div>
+        <div key={target} className={s.content}>
+          {app==="Résumé" && <Resume initial={target} focus={focus}/>}
+          {app==="GitHub" && <Browser/>}
+          {app==="Contact" && <Contact/>}
+          {app==="Search" && <PortfolioSearch launch={launch}/>}
+        </div>
+      </>}
     </div>}
     <div className={s.taskbar}>
       <div className={s.start} ref={start}>

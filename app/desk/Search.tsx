@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronRight, Search } from "lucide-react";
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import { documents, otherCredentials } from "./Certificates";
 import { projects } from "../data/projects";
+import { jubeline } from "./projectSites";
 import { resume } from "../data/resume";
 import type { App, Launch } from "./Desktop";
 import s from "./screen.module.css";
@@ -24,6 +25,8 @@ const index: Result[] = [
   {name:"Contact",app:"Contact",text:resume.contact.email+" email LinkedIn"},
   ...documents.map(d=>({name:d.name, app:"Résumé" as const, target:"Certificates/"+d.name, text:d.issuer+" "+d.date+" PDF certification"})),
   ...otherCredentials.map(c=>({name:c.name, app:"Résumé" as const, target:"Certificates", text:[c.issuer,c.date,"certification"].join(" ")})),
+  {name:"Projects",app:"Projects",target:"all",text:"portfolio websites"},
+  {name:jubeline.title,app:"Projects",target:jubeline.slug,text:jubeline.description},
   ...projects.map(p=>({name:p.title,app:"Projects" as const,target:p.slug,text:[p.category,p.description,p.details,...p.techstack].join(" ")})),
   ...resume.workExperience.map(job=>({name:job.company,app:"Résumé" as const,target:"Experience",text:job.role+" "+job.focus})),
   {name:"Education",app:"Résumé",target:"Education",text:Object.values(resume.education).join(" ")},
